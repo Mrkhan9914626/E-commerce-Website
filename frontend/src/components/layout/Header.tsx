@@ -10,6 +10,7 @@ const Header = () => {
   const navLinks = [
     { to: '/', label: 'Home' },
     { to: '/products', label: 'Products' },
+    { to: '/about', label: 'About' },
     { to: '/order-lookup', label: 'Track Order' },
   ];
 

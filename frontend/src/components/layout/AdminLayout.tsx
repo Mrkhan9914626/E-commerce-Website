@@ -11,6 +11,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
     { to: '/admin', label: 'Dashboard' },
     { to: '/admin/products', label: 'Products' },
     { to: '/admin/orders', label: 'Orders' },
+    { to: '/admin/contact-messages', label: 'Messages' },
     { to: '/admin/change-password', label: 'Settings' },
   ];
 
