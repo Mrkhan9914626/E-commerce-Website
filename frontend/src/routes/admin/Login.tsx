@@ -41,18 +41,20 @@ const AdminLogin = () => {
   return (
     <div className="flex min-h-[calc(100vh-12rem)] items-center justify-center px-4">
       <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mb-3 text-4xl">🪔</div>
-          <h1 className="font-display text-2xl font-bold text-charcoal-800">Admin Login</h1>
-          <p className="mt-1 text-sm text-charcoal-500">Al-Noor Perfumes Dashboard</p>
+        <div className="mb-10 text-center">
+          <div className="mb-4 inline-flex items-center justify-center w-14 h-14 border border-gold-soft/30" style={{ borderRadius: '2px' }}>
+            <span className="text-gold text-xl">◆</span>
+          </div>
+          <h1 className="font-display text-display-2 font-semibold text-cream">Admin Login</h1>
+          <p className="mt-2 text-sm text-muted font-body">Al-Noor Perfumes Dashboard</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="rounded-xl border border-cream-200 bg-white p-6">
+        <form onSubmit={handleSubmit} className="border border-gold-soft/20 bg-ink-raised p-8" style={{ borderRadius: '3px' }}>
           {error && (
-            <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</div>
+            <div className="mb-4 border border-red-800 bg-red-900/20 p-3 text-sm text-red-300" style={{ borderRadius: '2px' }}>{error}</div>
           )}
 
-          <div className="space-y-4">
+          <div className="space-y-5">
             <Input
               label="Username"
               value={username}

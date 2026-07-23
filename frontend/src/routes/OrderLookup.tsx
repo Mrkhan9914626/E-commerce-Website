@@ -12,7 +12,6 @@ const OrderLookup = () => {
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [searched, setSearched] = useState(false);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,7 +20,6 @@ const OrderLookup = () => {
     setLoading(true);
     setError(null);
     setOrder(null);
-    setSearched(true);
 
     try {
       const result = await api.lookupOrder(orderId.trim());
@@ -42,24 +40,27 @@ const OrderLookup = () => {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="mb-8 text-center">
-        <h1 className="mb-2 font-display text-3xl font-bold text-charcoal-800">Track Your Order</h1>
-        <p className="text-charcoal-500">
+    <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6 lg:px-8">
+      <div className="mb-10 text-center">
+        <p className="mb-1 text-xs font-body font-medium uppercase tracking-wider text-gold-soft">
+          Order Support
+        </p>
+        <h1 className="mb-3 font-display text-display-2 font-semibold text-cream">Track Your Order</h1>
+        <p className="text-muted font-body font-light">
           Enter your Order ID (e.g., ANP-7X3K2F9R) to check your order status.
         </p>
       </div>
 
       {/* Search Form */}
-      <form onSubmit={handleSearch} className="mb-8">
+      <form onSubmit={handleSearch} className="mb-10">
         <div className="flex gap-3">
           <Input
             placeholder="Enter Order ID"
             value={orderId}
             onChange={(e) => setOrderId(e.target.value.toUpperCase())}
-            className="text-center font-mono text-lg"
+            className="text-center font-mono text-lg tracking-wider"
           />
-          <Button type="submit" disabled={loading || !orderId.trim()} loading={loading}>
+          <Button type="submit" disabled={loading || !orderId.trim()} loading={loading} className="shrink-0">
             Search
           </Button>
         </div>
@@ -75,35 +76,35 @@ const OrderLookup = () => {
 
       {/* Order Details */}
       {order && !loading && (
-        <div className="rounded-xl border border-cream-200 bg-white p-6">
-          <div className="mb-6 flex items-center justify-between border-b border-cream-200 pb-4">
+        <div className="border border-gold-soft/20 bg-ink-raised p-6 sm:p-8" style={{ borderRadius: '3px' }}>
+          <div className="mb-6 flex items-center justify-between border-b border-gold-soft/20 pb-5">
             <div>
-              <p className="text-sm text-charcoal-500">Order ID</p>
-              <p className="font-mono text-lg font-bold text-gold-600">{order.order_id}</p>
+              <p className="text-xs font-body font-medium uppercase tracking-wider text-muted mb-1">Order ID</p>
+              <p className="font-mono text-lg font-semibold text-gold tracking-wider">{order.order_id}</p>
             </div>
             <OrderStatusBadge status={order.status} />
           </div>
 
-          <div className="mb-6 grid gap-4 sm:grid-cols-2">
+          <div className="mb-6 grid gap-5 sm:grid-cols-2">
             <div>
-              <p className="text-xs text-charcoal-400">Customer</p>
-              <p className="text-sm font-medium text-charcoal-700">{order.customer_name}</p>
+              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Customer</p>
+              <p className="text-sm text-cream font-body">{order.customer_name}</p>
             </div>
             <div>
-              <p className="text-xs text-charcoal-400">Email</p>
-              <p className="text-sm text-charcoal-700">{order.customer_email}</p>
+              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Email</p>
+              <p className="text-sm text-cream font-body">{order.customer_email}</p>
             </div>
             <div>
-              <p className="text-xs text-charcoal-400">Phone</p>
-              <p className="text-sm text-charcoal-700">{order.customer_phone}</p>
+              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Phone</p>
+              <p className="text-sm text-cream font-body">{order.customer_phone}</p>
             </div>
             <div>
-              <p className="text-xs text-charcoal-400">Delivery Address</p>
-              <p className="text-sm text-charcoal-700">{order.delivery_address}</p>
+              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Delivery Address</p>
+              <p className="text-sm text-cream font-body">{order.delivery_address}</p>
             </div>
             <div>
-              <p className="text-xs text-charcoal-400">Order Date</p>
-              <p className="text-sm text-charcoal-700">
+              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Order Date</p>
+              <p className="text-sm text-cream font-body">
                 {new Date(order.created_at).toLocaleDateString('en-PK', {
                   year: 'numeric',
                   month: 'long',
@@ -115,14 +116,14 @@ const OrderLookup = () => {
 
           {/* Line Items */}
           <div className="mb-6">
-            <h3 className="mb-3 text-sm font-semibold text-charcoal-600">Items</h3>
+            <h3 className="mb-3 text-xs font-body font-medium uppercase tracking-wider text-muted">Items</h3>
             <div className="space-y-2">
               {order.line_items.map((item, index) => (
-                <div key={index} className="flex justify-between text-sm">
-                  <span className="text-charcoal-700">
+                <div key={index} className="flex justify-between text-sm font-body">
+                  <span className="text-cream">
                     {item.product_name} ({item.size_ml}ml) × {item.quantity}
                   </span>
-                  <span className="font-medium text-charcoal-800">
+                  <span className="font-medium text-cream">
                     Rs. {item.subtotal_pkr.toLocaleString()}
                   </span>
                 </div>
@@ -130,8 +131,8 @@ const OrderLookup = () => {
             </div>
           </div>
 
-          <div className="border-t border-cream-200 pt-4">
-            <div className="flex justify-between text-lg font-bold text-charcoal-800">
+          <div className="border-t border-gold-soft/20 pt-4">
+            <div className="flex justify-between text-lg font-display font-semibold text-cream">
               <span>Total</span>
               <span>Rs. {order.total_pkr.toLocaleString()}</span>
             </div>

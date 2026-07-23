@@ -7,11 +7,11 @@ interface ErrorMessageProps {
 
 const ErrorMessage: FC<ErrorMessageProps> = ({ message, onRetry }) => {
   return (
-    <div className="mx-auto max-w-md rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-      <div className="mb-3 text-3xl">⚠️</div>
-      <p className="mb-4 text-red-700">{message}</p>
+    <div className="mx-auto max-w-md border border-red-800 bg-red-900/20 p-6 text-center" style={{ borderRadius: '3px' }}>
+      <div className="mb-3 text-2xl text-red-400">▲</div>
+      <p className="mb-4 text-sm text-red-300">{message}</p>
       {onRetry && (
-        <button onClick={onRetry} className="btn-secondary text-sm">
+        <button onClick={onRetry} className="btn-secondary text-xs">
           Try Again
         </button>
       )}

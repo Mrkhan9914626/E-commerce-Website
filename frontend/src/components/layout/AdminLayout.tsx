@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -9,35 +8,35 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
   const location = useLocation();
 
   const navItems = [
-    { to: '/admin', label: 'Dashboard', icon: '📊' },
-    { to: '/admin/products', label: 'Products', icon: '🧴' },
-    { to: '/admin/orders', label: 'Orders', icon: '📦' },
-    { to: '/admin/change-password', label: 'Settings', icon: '⚙️' },
+    { to: '/admin', label: 'Dashboard' },
+    { to: '/admin/products', label: 'Products' },
+    { to: '/admin/orders', label: 'Orders' },
+    { to: '/admin/change-password', label: 'Settings' },
   ];
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)]">
       {/* Sidebar */}
-      <aside className="hidden w-64 border-r border-cream-200 bg-white md:block">
+      <aside className="hidden w-64 border-r border-gold-soft bg-ink-raised md:block">
         <nav className="p-4">
-          <h3 className="mb-4 px-3 text-xs font-semibold uppercase tracking-wider text-charcoal-400">
+          <h3 className="mb-4 px-3 text-xs font-body font-medium uppercase tracking-wider text-gold">
             Admin Panel
           </h3>
           <ul className="space-y-1">
             {navItems.map((item) => (
               <li key={item.to}>
-                <Link
+                <NavLink
                   to={item.to}
                   end={item.to === '/admin'}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-3 px-3 py-2 text-sm font-body transition-colors ${
                     location.pathname === item.to
-                      ? 'bg-gold-50 text-gold-700'
-                      : 'text-charcoal-600 hover:bg-cream-100'
+                      ? 'text-gold bg-gold-soft/10'
+                      : 'text-muted hover:text-gold hover:bg-gold-soft/5'
                   }`}
+                  style={{ borderRadius: '2px' }}
                 >
-                  <span>{item.icon}</span>
                   {item.label}
-                </Link>
+                </NavLink>
               </li>
             ))}
           </ul>
@@ -46,20 +45,20 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
 
       {/* Mobile Nav */}
       <div className="flex w-full flex-col">
-        <div className="flex border-b border-cream-200 bg-white md:hidden">
+        <div className="flex border-b border-gold-soft bg-ink-raised md:hidden">
           {navItems.map((item) => (
-            <Link
+            <NavLink
               key={item.to}
               to={item.to}
               end={item.to === '/admin'}
-              className={`flex-1 px-3 py-3 text-center text-xs font-medium ${
+              className={`flex-1 px-3 py-3 text-center text-xs font-body font-medium uppercase tracking-wider ${
                 location.pathname === item.to
-                  ? 'border-b-2 border-gold-400 text-gold-700'
-                  : 'text-charcoal-500'
+                  ? 'text-gold border-b border-gold'
+                  : 'text-muted'
               }`}
             >
               {item.label}
-            </Link>
+            </NavLink>
           ))}
         </div>
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Navigate } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
-import Button from '../../components/ui/Button';
+
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import ErrorMessage from '../../components/ui/ErrorMessage';
 import EmptyState from '../../components/ui/EmptyState';
@@ -89,20 +89,20 @@ const OrderManagement = () => {
   return (
     <AdminLayout>
       <div className="mb-6">
-        <h1 className="font-display text-2xl font-bold text-charcoal-800">Order Management</h1>
-        <p className="text-sm text-charcoal-500">View and update customer orders</p>
+        <h1 className="font-display text-display-3 font-semibold text-cream">Order Management</h1>
+        <p className="text-sm text-muted font-body mt-1">View and update customer orders</p>
       </div>
 
       {/* Order Detail Panel */}
       {selectedOrder && (
-        <div className="mb-8 rounded-xl border border-cream-200 bg-white p-6">
+        <div className="mb-8 border border-gold-soft/20 bg-ink-raised p-6" style={{ borderRadius: '3px' }}>
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-charcoal-800">
-              Order {selectedOrder.order_id}
+            <h2 className="font-display text-lg font-semibold tracking-display text-cream">
+              Order <span className="font-mono text-gold">{selectedOrder.order_id}</span>
             </h2>
             <button
               onClick={() => setSelectedOrder(null)}
-              className="text-charcoal-400 hover:text-charcoal-600"
+              className="text-muted hover:text-cream transition-colors text-sm"
             >
               ✕
             </button>
@@ -110,11 +110,11 @@ const OrderManagement = () => {
 
           <div className="mb-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <p className="text-xs text-charcoal-400">Customer</p>
-              <p className="text-sm text-charcoal-700">{selectedOrder.customer_name}</p>
+              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Customer</p>
+              <p className="text-sm text-cream font-body">{selectedOrder.customer_name}</p>
             </div>
             <div>
-              <p className="text-xs text-charcoal-400">Status</p>
+              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Status</p>
               <div className="flex items-center gap-2">
                 <OrderStatusBadge status={selectedOrder.status} />
                 <select
@@ -131,6 +131,7 @@ const OrderManagement = () => {
                         !VALID_TRANSITIONS[selectedOrder.status]?.includes(status) &&
                         status !== selectedOrder.status
                       }
+                      className="bg-ink-raised text-cream"
                     >
                       {status}
                     </option>
@@ -139,34 +140,34 @@ const OrderManagement = () => {
               </div>
             </div>
             <div>
-              <p className="text-xs text-charcoal-400">Email</p>
-              <p className="text-sm text-charcoal-700">{selectedOrder.customer_email}</p>
+              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Email</p>
+              <p className="text-sm text-cream font-body">{selectedOrder.customer_email}</p>
             </div>
             <div>
-              <p className="text-xs text-charcoal-400">Phone</p>
-              <p className="text-sm text-charcoal-700">{selectedOrder.customer_phone}</p>
+              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Phone</p>
+              <p className="text-sm text-cream font-body">{selectedOrder.customer_phone}</p>
             </div>
             <div className="sm:col-span-2">
-              <p className="text-xs text-charcoal-400">Delivery Address</p>
-              <p className="text-sm text-charcoal-700">{selectedOrder.delivery_address}</p>
+              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Delivery Address</p>
+              <p className="text-sm text-cream font-body">{selectedOrder.delivery_address}</p>
             </div>
           </div>
 
           <div className="mb-4">
-            <h3 className="mb-2 text-sm font-semibold text-charcoal-600">Items</h3>
+            <h3 className="mb-2 text-xs font-body font-medium uppercase tracking-wider text-muted">Items</h3>
             <div className="space-y-1">
               {selectedOrder.line_items.map((item, index) => (
-                <div key={index} className="flex justify-between text-sm">
-                  <span className="text-charcoal-700">
+                <div key={index} className="flex justify-between text-sm font-body">
+                  <span className="text-cream">
                     {item.product_name} ({item.size_ml}ml) × {item.quantity}
                   </span>
-                  <span className="font-medium">Rs. {item.subtotal_pkr.toLocaleString()}</span>
+                  <span className="font-medium text-cream">Rs. {item.subtotal_pkr.toLocaleString()}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="flex justify-between border-t border-cream-200 pt-4 text-lg font-bold">
+          <div className="flex justify-between border-t border-gold-soft/20 pt-4 text-lg font-display font-semibold text-cream">
             <span>Total</span>
             <span>Rs. {selectedOrder.total_pkr.toLocaleString()}</span>
           </div>
@@ -180,43 +181,43 @@ const OrderManagement = () => {
         <ErrorMessage message={error} onRetry={fetchOrders} />
       ) : orders.length === 0 ? (
         <EmptyState
-          icon="📦"
+          icon="◇"
           title="No orders yet"
           description="Customer orders will appear here once they start placing them."
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-cream-200 bg-white">
+        <div className="overflow-x-auto border border-gold-soft/20 bg-ink-raised" style={{ borderRadius: '3px' }}>
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-cream-200 bg-cream-50">
+            <thead className="border-b border-gold-soft/20 bg-ink-raised">
               <tr>
-                <th className="px-4 py-3 font-medium text-charcoal-600">Order ID</th>
-                <th className="px-4 py-3 font-medium text-charcoal-600">Customer</th>
-                <th className="px-4 py-3 font-medium text-charcoal-600">Status</th>
-                <th className="px-4 py-3 font-medium text-charcoal-600">Total</th>
-                <th className="px-4 py-3 font-medium text-charcoal-600">Date</th>
-                <th className="px-4 py-3 font-medium text-charcoal-600">Actions</th>
+                <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Order ID</th>
+                <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Customer</th>
+                <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Status</th>
+                <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Total</th>
+                <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Date</th>
+                <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Actions</th>
               </tr>
             </thead>
             <tbody>
               {orders.map((order) => (
-                <tr key={order.order_id} className="border-b border-cream-100">
-                  <td className="px-4 py-3 font-mono text-xs font-medium text-gold-600">
+                <tr key={order.order_id} className="border-b border-gold-soft/10">
+                  <td className="px-4 py-3 font-mono text-xs font-semibold text-gold tracking-wider">
                     {order.order_id}
                   </td>
-                  <td className="px-4 py-3 text-charcoal-700">{order.customer_name}</td>
+                  <td className="px-4 py-3 text-cream font-body text-sm">{order.customer_name}</td>
                   <td className="px-4 py-3">
                     <OrderStatusBadge status={order.status} />
                   </td>
-                  <td className="px-4 py-3 font-medium text-charcoal-800">
+                  <td className="px-4 py-3 font-body font-medium text-cream">
                     Rs. {order.total_pkr.toLocaleString()}
                   </td>
-                  <td className="px-4 py-3 text-charcoal-500">
+                  <td className="px-4 py-3 text-muted text-sm">
                     {new Date(order.created_at).toLocaleDateString('en-PK')}
                   </td>
                   <td className="px-4 py-3">
                     <button
                       onClick={() => viewOrder(order.order_id)}
-                      className="text-sm text-gold-600 hover:text-gold-700"
+                      className="text-xs font-body font-medium uppercase tracking-wider text-gold hover:text-gold-300 transition-colors"
                     >
                       View
                     </button>

@@ -14,50 +14,65 @@ const Dashboard = () => {
       <div>
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="font-display text-2xl font-bold text-charcoal-800">Dashboard</h1>
-            <p className="text-sm text-charcoal-500">
+            <h1 className="font-display text-display-3 font-semibold text-cream">Dashboard</h1>
+            <p className="text-sm text-muted font-body mt-1">
               Welcome back, {admin?.username}
             </p>
           </div>
-          <button onClick={logout} className="text-sm text-red-500 hover:text-red-700">
+          <button
+            onClick={logout}
+            className="text-xs font-body font-medium uppercase tracking-wider text-red-400 hover:text-red-300 transition-colors"
+          >
             Sign Out
           </button>
         </div>
 
         {/* Quick Stats */}
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-xl border border-cream-200 bg-white p-6">
-            <div className="mb-2 text-3xl">🧴</div>
-            <h3 className="text-sm font-medium text-charcoal-500">Products</h3>
-            <p className="mt-1 text-2xl font-bold text-charcoal-800">Manage</p>
-          </div>
-          <div className="rounded-xl border border-cream-200 bg-white p-6">
-            <div className="mb-2 text-3xl">📦</div>
-            <h3 className="text-sm font-medium text-charcoal-500">Orders</h3>
-            <p className="mt-1 text-2xl font-bold text-charcoal-800">Manage</p>
-          </div>
+          <Link
+            to="/admin/products"
+            className="border border-gold-soft/20 bg-ink-raised p-6 transition-colors hover:border-gold-soft/50"
+            style={{ borderRadius: '3px' }}
+          >
+            <div className="mb-3 inline-flex items-center justify-center w-10 h-10 border border-gold-soft/20" style={{ borderRadius: '2px' }}>
+              <span className="text-gold text-sm">◆</span>
+            </div>
+            <h3 className="text-xs font-body font-medium uppercase tracking-wider text-muted">Products</h3>
+            <p className="mt-1 text-xl font-display font-semibold text-cream">Manage</p>
+          </Link>
+          <Link
+            to="/admin/orders"
+            className="border border-gold-soft/20 bg-ink-raised p-6 transition-colors hover:border-gold-soft/50"
+            style={{ borderRadius: '3px' }}
+          >
+            <div className="mb-3 inline-flex items-center justify-center w-10 h-10 border border-gold-soft/20" style={{ borderRadius: '2px' }}>
+              <span className="text-gold text-sm">◆</span>
+            </div>
+            <h3 className="text-xs font-body font-medium uppercase tracking-wider text-muted">Orders</h3>
+            <p className="mt-1 text-xl font-display font-semibold text-cream">Manage</p>
+          </Link>
         </div>
 
         {/* Quick Links */}
         <div className="grid gap-4 sm:grid-cols-2">
           <Link
             to="/admin/products"
-            className="card flex items-center gap-4 p-6 transition-colors hover:border-gold-300"
+            className="card flex items-center gap-4 p-6 transition-colors"
           >
-            <span className="text-2xl">🧴</span>
+            <span className="text-gold text-lg">◇</span>
             <div>
-              <h3 className="font-semibold text-charcoal-800">Product Management</h3>
-              <p className="text-sm text-charcoal-500">Add, edit, or remove products</p>
+              <h3 className="font-body font-semibold text-cream">Product Management</h3>
+              <p className="text-sm text-muted">Add, edit, or remove products</p>
             </div>
           </Link>
           <Link
             to="/admin/orders"
-            className="card flex items-center gap-4 p-6 transition-colors hover:border-gold-300"
+            className="card flex items-center gap-4 p-6 transition-colors"
           >
-            <span className="text-2xl">📦</span>
+            <span className="text-gold text-lg">◇</span>
             <div>
-              <h3 className="font-semibold text-charcoal-800">Order Management</h3>
-              <p className="text-sm text-charcoal-500">View and update order status</p>
+              <h3 className="font-body font-semibold text-cream">Order Management</h3>
+              <p className="text-sm text-muted">View and update order status</p>
             </div>
           </Link>
         </div>

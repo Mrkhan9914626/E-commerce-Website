@@ -23,7 +23,7 @@ const ProductGrid = ({ products, loading, error, onRetry }: ProductGridProps) =>
   if (products.length === 0) {
     return (
       <EmptyState
-        icon="🧴"
+        icon="◇"
         title="Coming Soon"
         description="We're crafting our collection of premium fragrances. Check back soon!"
       />
@@ -31,9 +31,11 @@ const ProductGrid = ({ products, loading, error, onRetry }: ProductGridProps) =>
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-px bg-gold-soft/10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+        <div key={product.id} className="bg-ink">
+          <ProductCard product={product} />
+        </div>
       ))}
     </div>
   );

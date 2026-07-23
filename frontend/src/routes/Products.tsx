@@ -30,11 +30,14 @@ const Products = () => {
   }, [fetchProducts]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <h1 className="font-display text-3xl font-bold text-charcoal-800">Our Collection</h1>
-        <p className="mt-2 text-charcoal-500">
-          Explore our range of premium Arabian fragrances.
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mb-10">
+        <p className="mb-1 text-xs font-body font-medium uppercase tracking-wider text-gold-soft">
+          Al-Noor Perfumes
+        </p>
+        <h1 className="font-display text-display-2 font-semibold text-cream">Our Collection</h1>
+        <p className="mt-3 text-muted font-body font-light leading-relaxed max-w-2xl">
+          Explore our range of premium Arabian fragrances. Each scent is crafted with the finest ingredients.
         </p>
       </div>
       <ProductGrid

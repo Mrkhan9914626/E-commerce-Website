@@ -3,58 +3,158 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --color-ink: #08090f;
+    --color-ink-raised: #12141c;
+    --color-gold: #d4af5a;
+    --color-gold-soft: rgba(212, 175, 90, 0.35);
+    --color-cream: #f4ecd8;
+    --color-muted: #9a9488;
+  }
+
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-cream-50 text-charcoal-800 font-body;
+    @apply bg-ink text-cream font-body;
   }
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-display;
   }
+
+  ::selection {
+    background-color: var(--color-gold);
+    color: var(--color-ink);
+  }
 }
 
 @layer components {
+  /* ─── Buttons ─────────────────────────────────── */
+
   .btn-primary {
-    @apply bg-gold-400 hover:bg-gold-500 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-gold-400 focus:ring-offset-2;
+    @apply inline-flex items-center justify-center font-body font-medium
+           uppercase tracking-wider text-ink bg-gold
+           transition-all duration-200
+           disabled:opacity-40 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink;
+    border-radius: 3px;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: #c4a04a;
   }
 
   .btn-secondary {
-    @apply border-2 border-gold-400 text-gold-600 hover:bg-gold-50 font-semibold py-3 px-6 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-gold-400 focus:ring-offset-2;
+    @apply inline-flex items-center justify-center font-body font-medium
+           uppercase tracking-wider text-gold
+           border border-gold-soft
+           transition-all duration-200
+           disabled:opacity-40 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink;
+    border-radius: 3px;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-gold);
+    background-color: rgba(212, 175, 90, 0.06);
   }
 
   .btn-danger {
-    @apply bg-red-500 hover:bg-red-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2;
+    @apply inline-flex items-center justify-center font-body font-medium
+           uppercase tracking-wider text-cream
+           border border-red-800 bg-red-900/40
+           transition-all duration-200
+           disabled:opacity-40 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 focus-visible:ring-offset-ink;
+    border-radius: 3px;
   }
+  .btn-danger:hover:not(:disabled) {
+    background-color: rgba(220, 38, 38, 0.35);
+  }
+
+  /* ─── Inputs ───────────────────────────────────── */
 
   .input-field {
-    @apply w-full px-4 py-3 border border-charcoal-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-400 focus:border-transparent bg-white transition-all duration-200 placeholder:text-charcoal-400;
+    @apply w-full px-4 py-3
+           bg-ink-raised text-cream
+           border border-gold-soft
+           transition-all duration-200
+           placeholder:text-muted
+           focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold;
+    border-radius: 3px;
   }
+  .input-field.text-red-400,
+  .input-field[aria-invalid="true"] {
+    @apply border-red-500 focus:border-red-400 focus:ring-red-400;
+  }
+
+  /* ─── Cards ──────────────────────────────────────── */
 
   .card {
-    @apply bg-white rounded-xl shadow-sm border border-cream-200 overflow-hidden hover:shadow-md transition-shadow duration-300;
+    @apply bg-ink-raised border border-gold-soft overflow-hidden;
+    border-radius: 3px;
+    transition: border-color 0.2s ease;
+  }
+  .card:hover {
+    border-color: rgba(212, 175, 90, 0.55);
   }
 
+  /* ─── Badges ─────────────────────────────────────── */
+
   .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    @apply inline-flex items-center px-2.5 py-0.5 text-xs font-medium uppercase tracking-wider;
+    border-radius: 2px;
+  }
+
+  /* ─── Section Dividers ──────────────────────────── */
+
+  .section-divider {
+    @apply relative flex items-center justify-center my-12;
+  }
+  .section-divider::before {
+    content: '';
+    @apply absolute w-full h-px bg-gold-soft;
+  }
+  .section-divider::after {
+    content: '◆';
+    @apply relative z-10 px-3 text-gold text-sm bg-ink;
+  }
+
+  /* ─── Ornamental Separator ──────────────────────── */
+
+  .ornament {
+    @apply flex items-center gap-3 text-gold-soft text-xs;
+  }
+  .ornament::before,
+  .ornament::after {
+    content: '';
+    @apply flex-1 h-px bg-gold-soft;
   }
 }
 
-/* Custom scrollbar */
+/* ─── Custom Scrollbar ─────────────────────────────── */
+
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-cream-100;
+  background: var(--color-ink);
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-gold-300 rounded-full;
+  background: var(--color-gold-soft);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-gold-400;
+  background: var(--color-gold);
+}
+
+/* ─── Gold focus ring utility (for non-input elements) ── */
+
+.focus-gold:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-ink), 0 0 0 4px var(--color-gold);
+  border-radius: 3px;
 }

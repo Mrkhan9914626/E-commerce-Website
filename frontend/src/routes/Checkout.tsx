@@ -93,36 +93,36 @@ const Checkout = () => {
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 text-center">
-        <h1 className="mb-4 font-display text-3xl font-bold text-charcoal-800">Checkout</h1>
-        <p className="mb-4 text-charcoal-500">Your cart is empty.</p>
-        <Link to="/products" className="btn-primary">Browse Products</Link>
+      <div className="mx-auto max-w-7xl px-4 py-12 text-center">
+        <h1 className="mb-4 font-display text-display-2 font-semibold text-cream">Checkout</h1>
+        <p className="mb-6 text-muted font-body">Your cart is empty.</p>
+        <Link to="/products" className="btn-primary py-3 px-8 text-sm">Browse Products</Link>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <Link to="/cart" className="text-sm text-charcoal-500 hover:text-gold-600">← Back to Cart</Link>
-        <h1 className="mt-2 font-display text-3xl font-bold text-charcoal-800">Checkout</h1>
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mb-10">
+        <Link to="/cart" className="text-xs font-body font-medium uppercase tracking-wider text-muted hover:text-gold transition-colors">← Back to Cart</Link>
+        <h1 className="mt-3 font-display text-display-2 font-semibold text-cream">Checkout</h1>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-3">
         {/* Customer Form */}
         <form onSubmit={handleSubmit} className="lg:col-span-2">
-          <div className="rounded-xl border border-cream-200 bg-white p-6">
-            <h2 className="mb-6 font-display text-lg font-semibold text-charcoal-800">
+          <div className="border border-gold-soft/20 bg-ink-raised p-6 sm:p-8" style={{ borderRadius: '3px' }}>
+            <h2 className="mb-6 font-display text-lg font-semibold tracking-display text-cream">
               Customer Details
             </h2>
 
             {submitError && (
-              <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+              <div className="mb-4 border border-red-800 bg-red-900/20 p-3 text-sm text-red-300" style={{ borderRadius: '2px' }}>
                 {submitError}
               </div>
             )}
 
-            <div className="space-y-4">
+            <div className="space-y-5">
               <Input
                 label="Full Name"
                 placeholder="Muhammad Ali"
@@ -147,17 +147,17 @@ const Checkout = () => {
                 error={errors.customer_phone}
               />
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-charcoal-700">
+                <label className="mb-1.5 block text-sm font-body font-medium text-cream">
                   Delivery Address
                 </label>
                 <textarea
-                  className={`input-field min-h-[100px] ${errors.delivery_address ? 'border-red-400' : ''}`}
+                  className={`input-field min-h-[100px] ${errors.delivery_address ? 'border-red-500' : ''}`}
                   placeholder="House #, Street, Area, City, Province"
                   value={formData.delivery_address}
                   onChange={(e) => handleChange('delivery_address', e.target.value)}
                 />
                 {errors.delivery_address && (
-                  <p className="mt-1 text-sm text-red-500">{errors.delivery_address}</p>
+                  <p className="mt-1 text-sm text-red-400">{errors.delivery_address}</p>
                 )}
               </div>
             </div>
@@ -166,36 +166,36 @@ const Checkout = () => {
 
         {/* Order Summary */}
         <div>
-          <div className="rounded-xl border border-cream-200 bg-white p-6">
-            <h2 className="mb-4 font-display text-lg font-semibold text-charcoal-800">
+          <div className="border border-gold-soft/20 bg-ink-raised p-6" style={{ borderRadius: '3px' }}>
+            <h2 className="mb-5 font-display text-lg font-semibold tracking-display text-cream">
               Order Summary
             </h2>
 
-            <div className="mb-4 space-y-3">
+            <div className="mb-5 space-y-3 font-body text-sm">
               {items.map((item) => (
-                <div key={item.id} className="flex justify-between text-sm">
-                  <span className="text-charcoal-600">
+                <div key={item.id} className="flex justify-between">
+                  <span className="text-muted max-w-[60%] truncate">
                     {item.product_name} ({item.size_ml}ml) × {item.quantity}
                   </span>
-                  <span className="font-medium text-charcoal-800">
+                  <span className="text-cream font-medium">
                     Rs. {item.subtotal_pkr.toLocaleString()}
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="border-t border-cream-200 pt-4">
-              <div className="mb-2 flex justify-between text-sm text-charcoal-600">
+            <div className="border-t border-gold-soft/20 pt-4">
+              <div className="mb-2 flex justify-between text-sm text-muted">
                 <span>Delivery</span>
-                <span className="text-green-600">Free</span>
+                <span className="text-gold">Free</span>
               </div>
-              <div className="flex justify-between text-lg font-bold text-charcoal-800">
+              <div className="flex justify-between text-lg font-display font-semibold text-cream">
                 <span>Total</span>
                 <span>Rs. {totalPkr.toLocaleString()}</span>
               </div>
             </div>
 
-            <p className="mb-4 mt-4 text-xs text-charcoal-400">
+            <p className="mb-5 mt-4 text-xs text-muted">
               Payment: Cash on Delivery (COD)
             </p>
 

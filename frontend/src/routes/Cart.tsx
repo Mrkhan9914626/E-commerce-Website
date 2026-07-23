@@ -20,10 +20,10 @@ const Cart = () => {
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8">
-        <h1 className="mb-8 font-display text-3xl font-bold text-charcoal-800">Shopping Cart</h1>
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <h1 className="mb-8 font-display text-display-2 font-semibold text-cream">Shopping Cart</h1>
         <EmptyState
-          icon="🛒"
+          icon="◇"
           title="Your cart is empty"
           description="Looks like you haven't added any perfumes yet. Browse our collection and find your signature scent."
           actionLabel="Browse Products"
@@ -34,13 +34,18 @@ const Cart = () => {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="mb-8 font-display text-3xl font-bold text-charcoal-800">Shopping Cart</h1>
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mb-10">
+        <p className="mb-1 text-xs font-body font-medium uppercase tracking-wider text-gold-soft">
+          Secure Checkout
+        </p>
+        <h1 className="font-display text-display-2 font-semibold text-cream">Shopping Cart</h1>
+      </div>
 
       <div className="grid gap-8 lg:grid-cols-3">
         {/* Cart Items */}
         <div className="lg:col-span-2">
-          <div className="rounded-xl border border-cream-200 bg-white p-6">
+          <div className="border border-gold-soft/20 bg-ink-raised p-6" style={{ borderRadius: '3px' }}>
             {items.map((item) => (
               <CartItem
                 key={item.id}
@@ -54,36 +59,36 @@ const Cart = () => {
 
         {/* Order Summary */}
         <div>
-          <div className="rounded-xl border border-cream-200 bg-white p-6">
-            <h2 className="mb-4 font-display text-lg font-semibold text-charcoal-800">
+          <div className="border border-gold-soft/20 bg-ink-raised p-6" style={{ borderRadius: '3px' }}>
+            <h2 className="mb-5 font-display text-lg font-semibold tracking-display text-cream">
               Order Summary
             </h2>
 
-            <div className="mb-4 space-y-2 text-sm">
-              <div className="flex justify-between text-charcoal-600">
-                <span>Subtotal ({items.length} items)</span>
-                <span>Rs. {totalPkr.toLocaleString()}</span>
+            <div className="mb-5 space-y-3 text-sm font-body">
+              <div className="flex justify-between text-muted">
+                <span>Subtotal ({items.length} item{items.length !== 1 ? 's' : ''})</span>
+                <span className="text-cream">Rs. {totalPkr.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between text-charcoal-600">
+              <div className="flex justify-between text-muted">
                 <span>Delivery</span>
-                <span className="text-green-600">Free</span>
+                <span className="text-gold">Free</span>
               </div>
             </div>
 
-            <div className="mb-6 border-t border-cream-200 pt-4">
-              <div className="flex justify-between text-lg font-bold text-charcoal-800">
+            <div className="mb-6 border-t border-gold-soft/20 pt-4">
+              <div className="flex justify-between text-lg font-display font-semibold text-cream">
                 <span>Total</span>
                 <span>Rs. {totalPkr.toLocaleString()}</span>
               </div>
             </div>
 
-            <Link to="/checkout" className="btn-primary block text-center">
+            <Link to="/checkout" className="btn-primary block text-center w-full py-3 text-sm">
               Proceed to Checkout
             </Link>
 
             <Link
               to="/products"
-              className="mt-3 block text-center text-sm text-charcoal-500 hover:text-gold-600"
+              className="mt-3 block text-center text-xs font-body font-medium uppercase tracking-wider text-muted hover:text-gold transition-colors"
             >
               Continue Shopping
             </Link>

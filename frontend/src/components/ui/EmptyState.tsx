@@ -10,7 +10,7 @@ interface EmptyStateProps {
 }
 
 const EmptyState: FC<EmptyStateProps> = ({
-  icon = '📭',
+  icon = '◇',
   title,
   description,
   actionLabel,
@@ -18,11 +18,11 @@ const EmptyState: FC<EmptyStateProps> = ({
 }) => {
   return (
     <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
-      <span className="mb-4 text-5xl">{icon}</span>
-      <h3 className="mb-2 text-xl font-semibold text-charcoal-700">{title}</h3>
-      {description && <p className="mb-6 max-w-md text-charcoal-500">{description}</p>}
+      <span className="mb-4 text-4xl text-gold-soft">{icon}</span>
+      <h3 className="mb-2 text-display-3 font-display font-semibold text-cream">{title}</h3>
+      {description && <p className="mb-6 max-w-md text-muted">{description}</p>}
       {actionLabel && actionTo && (
-        <Link to={actionTo} className="btn-primary">
+        <Link to={actionTo} className="btn-primary py-3 px-6 text-sm">
           {actionLabel}
         </Link>
       )}

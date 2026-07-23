@@ -63,17 +63,19 @@ const ProductDetail = () => {
   const outOfStock = product.stock_quantity === 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
-      <nav className="mb-6 text-sm text-charcoal-500">
-        <Link to="/products" className="hover:text-gold-600">Products</Link>
-        <span className="mx-2">/</span>
-        <span className="text-charcoal-800">{product.name}</span>
+      <nav className="mb-10 flex items-center gap-2 text-sm font-body text-muted">
+        <Link to="/products" className="hover:text-gold transition-colors uppercase tracking-wider text-xs font-medium">
+          Products
+        </Link>
+        <span className="text-gold-soft mx-1">/</span>
+        <span className="text-cream">{product.name}</span>
       </nav>
 
-      <div className="grid gap-8 md:grid-cols-2">
+      <div className="grid gap-12 md:grid-cols-2">
         {/* Image */}
-        <div className="overflow-hidden rounded-xl bg-cream-100">
+        <div className="overflow-hidden bg-ink-raised border border-gold-soft/20" style={{ borderRadius: '3px' }}>
           {product.image_url ? (
             <img
               src={product.image_url}
@@ -81,23 +83,28 @@ const ProductDetail = () => {
               className="h-full w-full object-cover"
             />
           ) : (
-            <div className="flex aspect-square items-center justify-center text-8xl">🪔</div>
+            <div className="flex aspect-square items-center justify-center text-6xl text-gold-soft/30">◆</div>
           )}
         </div>
 
         {/* Details */}
-        <div>
-          <h1 className="mb-2 font-display text-3xl font-bold text-charcoal-800">
+        <div className="flex flex-col justify-center">
+          <p className="mb-2 text-xs font-body font-medium uppercase tracking-wider text-gold-soft">
+            Premium Fragrance
+          </p>
+          <h1 className="mb-4 font-display text-display-1 font-semibold text-cream">
             {product.name}
           </h1>
 
-          <p className="mb-6 text-sm text-charcoal-500">
-            Stock: {product.stock_quantity > 0 ? `${product.stock_quantity} units` : 'Out of Stock'}
+          <p className="mb-3 text-sm text-muted font-body">
+            Stock: {product.stock_quantity > 0 ? `${product.stock_quantity} units available` : 'Out of Stock'}
           </p>
 
           {product.description && (
-            <p className="mb-6 text-charcoal-600 leading-relaxed">{product.description}</p>
+            <p className="mb-8 text-base text-muted font-body font-light leading-relaxed">{product.description}</p>
           )}
+
+          <div className="ornament mb-8" />
 
           {/* Size Variant Selector */}
           <div className="mb-8">
@@ -111,12 +118,12 @@ const ProductDetail = () => {
 
           {/* Add to Cart */}
           {selectedVariant && (
-            <div className="mb-4 rounded-lg bg-cream-100 p-4">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-base text-charcoal-700">
-                  {selectedVariant.size_ml}ml
+            <div className="mb-6 border border-gold-soft/30 bg-ink-raised p-5" style={{ borderRadius: '3px' }}>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted font-body">
+                  {selectedVariant.size_ml}ml — Total
                 </span>
-                <span className="text-2xl font-bold text-gold-600">
+                <span className="text-display-3 font-display font-semibold text-gold">
                   Rs. {selectedVariant.price_pkr.toLocaleString()}
                 </span>
               </div>
@@ -131,15 +138,15 @@ const ProductDetail = () => {
             className="w-full md:w-auto"
           >
             {addSuccess
-              ? '✓ Added to Cart!'
+              ? '✓ Added to Cart'
               : outOfStock
                 ? 'Out of Stock'
                 : 'Add to Cart'}
           </Button>
 
           {addSuccess && (
-            <p className="mt-2 text-sm text-green-600">
-              Added to cart! <Link to="/cart" className="underline">View Cart</Link>
+            <p className="mt-3 text-sm text-gold">
+              ✓ Added to your cart! <Link to="/cart" className="underline hover:text-gold-300">View Cart</Link>
             </p>
           )}
         </div>

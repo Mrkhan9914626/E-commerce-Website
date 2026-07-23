@@ -13,9 +13,9 @@ const variantStyles = {
 };
 
 const sizeStyles = {
-  sm: 'py-2 px-4 text-sm',
-  md: 'py-3 px-6 text-base',
-  lg: 'py-4 px-8 text-lg',
+  sm: 'py-2 px-4 text-xs',
+  md: 'py-3 px-6 text-sm',
+  lg: 'py-4 px-8 text-base',
 };
 
 const Button: FC<ButtonProps> = ({
@@ -29,9 +29,7 @@ const Button: FC<ButtonProps> = ({
 }) => {
   return (
     <button
-      className={`inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200
-        disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-gold-400 focus:ring-offset-2
-        ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+      className={`${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
       disabled={disabled || loading}
       {...props}
     >

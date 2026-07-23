@@ -3,15 +3,15 @@ interface OrderStatusBadgeProps {
 }
 
 const statusStyles: Record<string, string> = {
-  Placed: 'bg-blue-100 text-blue-800',
-  Confirmed: 'bg-purple-100 text-purple-800',
-  Shipped: 'bg-amber-100 text-amber-800',
-  Delivered: 'bg-green-100 text-green-800',
-  Cancelled: 'bg-red-100 text-red-800',
+  Placed: 'bg-gold-soft/15 text-gold',
+  Confirmed: 'bg-gold-soft/10 text-gold-300',
+  Shipped: 'bg-gold-soft/20 text-gold',
+  Delivered: 'bg-green-900/30 text-green-400 border border-green-800',
+  Cancelled: 'bg-red-900/30 text-red-400 border border-red-800',
 };
 
 const OrderStatusBadge = ({ status }: OrderStatusBadgeProps) => {
-  const style = statusStyles[status] || 'bg-charcoal-100 text-charcoal-600';
+  const style = statusStyles[status] || 'bg-gold-soft/5 text-muted border border-gold-soft';
 
   return (
     <span className={`badge ${style}`}>

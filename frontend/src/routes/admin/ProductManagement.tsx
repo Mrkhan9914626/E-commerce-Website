@@ -31,7 +31,6 @@ const ProductManagement = () => {
   const fetchProducts = useCallback(async () => {
     try {
       const data = await api.getProducts();
-      // Fetch full details for each product
       const details = await Promise.all(
         data.map((p) => api.getProduct(p.id))
       );
@@ -93,7 +92,6 @@ const ProductManagement = () => {
     setSaveError(null);
 
     try {
-      // For now, we use the form-based creation with multipart
       const formData = new FormData();
       formData.append('name', formName);
       if (formDescription) formData.append('description', formDescription);
@@ -102,7 +100,6 @@ const ProductManagement = () => {
       if (formImage) formData.append('image', formImage);
 
       if (editingProduct) {
-        // Update existing product
         const updated = await api.adminUpdateProduct(editingProduct.id, {
           name: formName,
           description: formDescription || null,
@@ -111,7 +108,6 @@ const ProductManagement = () => {
         });
         setProducts((prev) => prev.map((p) => (p.id === editingProduct.id ? updated : p)));
       } else {
-        // Create new product
         const created = await api.adminCreateProduct(formData);
         setProducts((prev) => [...prev, created]);
       }
@@ -150,29 +146,29 @@ const ProductManagement = () => {
     <AdminLayout>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-charcoal-800">Product Management</h1>
-          <p className="text-sm text-charcoal-500">Add, edit, or remove products</p>
+          <h1 className="font-display text-display-3 font-semibold text-cream">Product Management</h1>
+          <p className="text-sm text-muted font-body mt-1">Add, edit, or remove products</p>
         </div>
-        <Button onClick={() => { resetForm(); setShowForm(true); }} variant="primary">
+        <Button onClick={() => { resetForm(); setShowForm(true); }} variant="primary" size="sm">
           + Add Product
         </Button>
       </div>
 
       {/* Product Form Modal */}
       {showForm && (
-        <div className="mb-8 rounded-xl border border-cream-200 bg-white p-6">
-          <h2 className="mb-4 font-display text-lg font-semibold text-charcoal-800">
+        <div className="mb-8 border border-gold-soft/20 bg-ink-raised p-6" style={{ borderRadius: '3px' }}>
+          <h2 className="mb-5 font-display text-lg font-semibold text-cream tracking-display">
             {editingProduct ? 'Edit Product' : 'New Product'}
           </h2>
 
           {saveError && (
-            <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{saveError}</div>
+            <div className="mb-4 border border-red-800 bg-red-900/20 p-3 text-sm text-red-300" style={{ borderRadius: '2px' }}>{saveError}</div>
           )}
 
           <form onSubmit={handleSave}>
             <div className="mb-4 grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-charcoal-700">Name</label>
+                <label className="mb-1.5 block text-sm font-body font-medium text-cream">Name</label>
                 <input
                   className="input-field"
                   value={formName}
@@ -182,7 +178,7 @@ const ProductManagement = () => {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-charcoal-700">Stock Quantity</label>
+                <label className="mb-1.5 block text-sm font-body font-medium text-cream">Stock Quantity</label>
                 <input
                   type="number"
                   className="input-field"
@@ -194,7 +190,7 @@ const ProductManagement = () => {
             </div>
 
             <div className="mb-4">
-              <label className="mb-1.5 block text-sm font-medium text-charcoal-700">Description</label>
+              <label className="mb-1.5 block text-sm font-body font-medium text-cream">Description</label>
               <textarea
                 className="input-field min-h-[80px]"
                 value={formDescription}
@@ -203,7 +199,7 @@ const ProductManagement = () => {
             </div>
 
             <div className="mb-4">
-              <label className="mb-1.5 block text-sm font-medium text-charcoal-700">
+              <label className="mb-1.5 block text-sm font-body font-medium text-cream">
                 Image (JPEG, PNG, WebP, max 5MB)
               </label>
               <input
@@ -217,11 +213,11 @@ const ProductManagement = () => {
             {/* Variants */}
             <div className="mb-6">
               <div className="mb-2 flex items-center justify-between">
-                <label className="text-sm font-medium text-charcoal-700">Size Variants</label>
+                <label className="text-sm font-body font-medium text-cream">Size Variants</label>
                 <button
                   type="button"
                   onClick={addVariant}
-                  className="text-sm text-gold-600 hover:text-gold-700"
+                  className="text-xs font-body font-medium uppercase tracking-wider text-gold hover:text-gold-300"
                 >
                   + Add Variant
                 </button>
@@ -237,7 +233,7 @@ const ProductManagement = () => {
                       onChange={(e) => updateVariant(index, 'size_ml', parseInt(e.target.value) || 0)}
                       min={1}
                     />
-                    <span className="text-charcoal-500">ml at Rs.</span>
+                    <span className="text-muted text-sm">ml at Rs.</span>
                     <input
                       type="number"
                       className="input-field w-36"
@@ -250,7 +246,7 @@ const ProductManagement = () => {
                       <button
                         type="button"
                         onClick={() => removeVariant(index)}
-                        className="text-red-400 hover:text-red-600"
+                        className="text-red-400 hover:text-red-300 text-sm"
                       >
                         ✕
                       </button>
@@ -261,13 +257,13 @@ const ProductManagement = () => {
             </div>
 
             <div className="flex gap-3">
-              <Button type="submit" loading={saving}>
+              <Button type="submit" loading={saving} size="sm">
                 {editingProduct ? 'Update Product' : 'Create Product'}
               </Button>
               <button
                 type="button"
                 onClick={() => { setShowForm(false); resetForm(); }}
-                className="btn-secondary"
+                className="btn-secondary py-2 px-4 text-xs"
               >
                 Cancel
               </button>
@@ -283,44 +279,44 @@ const ProductManagement = () => {
         <ErrorMessage message={error} onRetry={fetchProducts} />
       ) : products.length === 0 ? (
         <EmptyState
-          icon="🧴"
+          icon="◇"
           title="No products yet"
           description="Add your first product to populate the storefront."
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-cream-200 bg-white">
+        <div className="overflow-x-auto border border-gold-soft/20 bg-ink-raised" style={{ borderRadius: '3px' }}>
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-cream-200 bg-cream-50">
+            <thead className="border-b border-gold-soft/20 bg-ink-raised">
               <tr>
-                <th className="px-4 py-3 font-medium text-charcoal-600">Name</th>
-                <th className="px-4 py-3 font-medium text-charcoal-600">Stock</th>
-                <th className="px-4 py-3 font-medium text-charcoal-600">Variants</th>
-                <th className="px-4 py-3 font-medium text-charcoal-600">Actions</th>
+                <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Name</th>
+                <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Stock</th>
+                <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Variants</th>
+                <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Actions</th>
               </tr>
             </thead>
             <tbody>
               {products.map((product) => (
-                <tr key={product.id} className="border-b border-cream-100">
-                  <td className="px-4 py-3 font-medium text-charcoal-800">{product.name}</td>
+                <tr key={product.id} className="border-b border-gold-soft/10">
+                  <td className="px-4 py-3 font-body text-cream">{product.name}</td>
                   <td className="px-4 py-3">
-                    <span className={`badge ${product.stock_quantity > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                    <span className={`badge ${product.stock_quantity > 0 ? 'bg-green-900/30 text-green-400 border border-green-800' : 'bg-red-900/30 text-red-400 border border-red-800'}`}>
                       {product.stock_quantity > 0 ? `${product.stock_quantity} units` : 'Out of Stock'}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-charcoal-600">
+                  <td className="px-4 py-3 text-muted font-body text-sm">
                     {product.variants.map((v) => `${v.size_ml}ml`).join(', ')}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex gap-2">
+                    <div className="flex gap-3">
                       <button
                         onClick={() => openEditForm(product)}
-                        className="text-sm text-gold-600 hover:text-gold-700"
+                        className="text-xs font-body font-medium uppercase tracking-wider text-gold hover:text-gold-300 transition-colors"
                       >
                         Edit
                       </button>
                       <button
                         onClick={() => handleDelete(product.id)}
-                        className="text-sm text-red-500 hover:text-red-700"
+                        className="text-xs font-body font-medium uppercase tracking-wider text-red-400 hover:text-red-300 transition-colors"
                       >
                         Delete
                       </button>

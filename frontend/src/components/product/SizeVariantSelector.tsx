@@ -17,7 +17,7 @@ const SizeVariantSelector = ({
 
   return (
     <div>
-      <h3 className="mb-3 text-sm font-semibold text-charcoal-600">Select Size</h3>
+      <h3 className="mb-3 text-xs font-body font-medium uppercase tracking-wider text-muted">Select Size</h3>
       <div className="flex flex-wrap gap-3">
         {variants.map((variant) => {
           const isSelected = selectedVariantId === variant.id;
@@ -28,16 +28,17 @@ const SizeVariantSelector = ({
               key={variant.id}
               onClick={() => onSelect(variant)}
               disabled={disabled}
-              className={`min-w-[100px] flex-1 rounded-lg border-2 p-3 text-center transition-all duration-200 ${
+              className={`min-w-[100px] flex-1 p-3 text-center transition-all duration-200 ${
                 isSelected
-                  ? 'border-gold-400 bg-gold-50'
+                  ? 'border border-gold bg-gold/10 text-gold'
                   : disabled
-                    ? 'border-charcoal-200 bg-charcoal-50 opacity-50 cursor-not-allowed'
-                    : 'border-cream-200 hover:border-gold-300 bg-white'
+                    ? 'border border-gold-soft/20 bg-ink-raised opacity-40 cursor-not-allowed text-muted'
+                    : 'border border-gold-soft/30 bg-ink-raised text-cream hover:border-gold-soft'
               }`}
+              style={{ borderRadius: '2px' }}
             >
-              <div className="text-sm font-semibold text-charcoal-700">{variant.size_ml}ml</div>
-              <div className="text-sm font-bold text-gold-600">
+              <div className="text-sm font-body font-medium">{variant.size_ml}ml</div>
+              <div className="text-sm font-display font-semibold text-gold mt-1">
                 Rs. {variant.price_pkr.toLocaleString()}
               </div>
             </button>
@@ -45,7 +46,7 @@ const SizeVariantSelector = ({
         })}
       </div>
       {outOfStock && (
-        <p className="mt-2 text-sm text-red-500">This product is currently out of stock.</p>
+        <p className="mt-2 text-sm text-red-400">This product is currently out of stock.</p>
       )}
     </div>
   );

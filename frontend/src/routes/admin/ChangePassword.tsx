@@ -70,11 +70,13 @@ const ChangePassword = () => {
       <AdminLayout>
         <div className="flex items-center justify-center py-20">
           <div className="text-center">
-            <div className="mb-4 text-5xl">✅</div>
-            <h1 className="mb-2 font-display text-2xl font-bold text-charcoal-800">
+            <div className="mb-4 inline-flex items-center justify-center w-14 h-14 border border-gold-soft/30" style={{ borderRadius: '50%' }}>
+              <span className="text-gold text-xl">◆</span>
+            </div>
+            <h1 className="mb-2 font-display text-display-3 font-semibold text-cream">
               Settings Updated
             </h1>
-            <p className="text-charcoal-500">Redirecting to dashboard...</p>
+            <p className="text-muted font-body">Redirecting to dashboard...</p>
           </div>
         </div>
       </AdminLayout>
@@ -84,17 +86,17 @@ const ChangePassword = () => {
   return (
     <AdminLayout>
       <div className="mx-auto max-w-lg">
-        <div className="mb-6">
-          <h1 className="font-display text-2xl font-bold text-charcoal-800">Settings</h1>
-          <p className="text-sm text-charcoal-500">Update your username and password</p>
+        <div className="mb-8">
+          <h1 className="font-display text-display-3 font-semibold text-cream">Settings</h1>
+          <p className="text-sm text-muted font-body mt-1">Update your username and password</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="rounded-xl border border-cream-200 bg-white p-6">
+        <form onSubmit={handleSubmit} className="border border-gold-soft/20 bg-ink-raised p-6 sm:p-8" style={{ borderRadius: '3px' }}>
           {error && (
-            <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</div>
+            <div className="mb-4 border border-red-800 bg-red-900/20 p-3 text-sm text-red-300" style={{ borderRadius: '2px' }}>{error}</div>
           )}
 
-          <div className="space-y-4">
+          <div className="space-y-5">
             <Input
               label="Username"
               value={newUsername}

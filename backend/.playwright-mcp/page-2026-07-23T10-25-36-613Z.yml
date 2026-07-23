@@ -1,0 +1,48 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - link "◆ Al-Noor Perfumes" [ref=e6] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e7]: ◆
+        - generic [ref=e8]: Al-Noor Perfumes
+      - navigation [ref=e9]:
+        - link "Home" [ref=e10] [cursor=pointer]:
+          - /url: /
+        - link "Products" [ref=e11] [cursor=pointer]:
+          - /url: /products
+        - link "Track Order" [ref=e12] [cursor=pointer]:
+          - /url: /order-lookup
+      - link [ref=e14] [cursor=pointer]:
+        - /url: /cart
+  - main [ref=e17]
+  - contentinfo [ref=e23]:
+    - generic [ref=e24]:
+      - generic [ref=e25]:
+        - generic [ref=e26]:
+          - heading "Al-Noor Perfumes" [level=3] [ref=e27]
+          - paragraph [ref=e28]: Premium Arabian fragrances crafted with tradition and passion since 2024.
+        - generic [ref=e29]:
+          - heading "Quick Links" [level=4] [ref=e30]
+          - list [ref=e31]:
+            - listitem [ref=e32]:
+              - link "All Products" [ref=e33] [cursor=pointer]:
+                - /url: /products
+            - listitem [ref=e34]:
+              - link "Track Order" [ref=e35] [cursor=pointer]:
+                - /url: /order-lookup
+            - listitem [ref=e36]:
+              - link "Shopping Cart" [ref=e37] [cursor=pointer]:
+                - /url: /cart
+        - generic [ref=e38]:
+          - heading "Contact" [level=4] [ref=e39]
+          - list [ref=e40]:
+            - listitem [ref=e41]:
+              - generic [ref=e42]: ◆
+              - text: Lahore, Pakistan
+            - listitem [ref=e43]:
+              - generic [ref=e44]: ◆
+              - text: +92 300 1234567
+            - listitem [ref=e45]:
+              - generic [ref=e46]: ◆
+              - text: info@alnoorperfumes.com
+      - paragraph [ref=e48]: © 2026 Al-Noor Perfumes. All rights reserved.

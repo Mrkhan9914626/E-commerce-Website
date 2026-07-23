@@ -14,6 +14,13 @@ const Cart = lazy(() => import('./routes/Cart'));
 const Checkout = lazy(() => import('./routes/Checkout'));
 const OrderConfirmation = lazy(() => import('./routes/OrderConfirmation'));
 const OrderLookup = lazy(() => import('./routes/OrderLookup'));
+const About = lazy(() => import('./routes/About'));
+const FAQ = lazy(() => import('./routes/FAQ'));
+const ReturnPolicy = lazy(() => import('./routes/ReturnPolicy'));
+const Privacy = lazy(() => import('./routes/Privacy'));
+const Terms = lazy(() => import('./routes/Terms'));
+const Contact = lazy(() => import('./routes/Contact'));
+const ContactMessages = lazy(() => import('./routes/admin/ContactMessages'));
 const AdminLogin = lazy(() => import('./routes/admin/Login'));
 const ChangePassword = lazy(() => import('./routes/admin/ChangePassword'));
 const AdminDashboard = lazy(() => import('./routes/admin/Dashboard'));
@@ -31,6 +38,12 @@ function App() {
             <Suspense fallback={<LoadingSpinner />}>
               <Routes>
                 <Route path="/" element={<Home />} />
+                <Route path="/about" element={<About />} />
+                <Route path="/faq" element={<FAQ />} />
+                <Route path="/return-policy" element={<ReturnPolicy />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/terms" element={<Terms />} />
+                <Route path="/contact" element={<Contact />} />
                 <Route path="/products" element={<Products />} />
                 <Route path="/products/:id" element={<ProductDetail />} />
                 <Route path="/cart" element={<Cart />} />
@@ -39,6 +52,7 @@ function App() {
                 <Route path="/order-lookup" element={<OrderLookup />} />
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route path="/admin/change-password" element={<ChangePassword />} />
+                <Route path="/admin/contact-messages" element={<ContactMessages />} />
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/products" element={<ProductManagement />} />
                 <Route path="/admin/orders" element={<OrderManagement />} />
