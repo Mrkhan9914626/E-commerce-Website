@@ -21,6 +21,11 @@ from app.schemas.admin import (
     AdminCreateProductRequest,
     AdminUpdateProductRequest,
 )
+from app.schemas.contact import (
+    ContactFormRequest,
+    ContactMessageResponse,
+    ContactMessageSummary,
+)
 from app.schemas.error import ErrorResponse
 
 __all__ = [
@@ -44,4 +49,7 @@ __all__ = [
     "AdminCreateProductRequest",
     "AdminUpdateProductRequest",
     "ErrorResponse",
+    "ContactFormRequest",
+    "ContactMessageResponse",
+    "ContactMessageSummary",
 ]
