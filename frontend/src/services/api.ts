@@ -232,4 +232,24 @@ export const adminGetOrder = (id: string) =>
 export const adminUpdateOrderStatus = (id: string, data: UpdateOrderStatusRequest) =>
   request<OrderDetail>(`/admin/orders/${id}`, { method: 'PATCH', body: data });
 
+// Contact
+export const submitContactForm = (data: {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}) => request<{ id: string; name: string; email: string; subject: string; message: string; created_at: string }>(
+  '/contact', { method: 'POST', body: data }
+);
+
+// Admin Contact Messages
+export const adminGetContactMessages = () =>
+  request<Array<{ id: string; name: string; email: string; subject: string; created_at: string }>>('/admin/contact-messages');
+
+export const adminGetContactMessage = (id: string) =>
+  request<{ id: string; name: string; email: string; subject: string; message: string; created_at: string }>(`/admin/contact-messages/${id}`);
+
+export const adminDeleteContactMessage = (id: string) =>
+  request<void>(`/admin/contact-messages/${id}`, { method: 'DELETE' });
+
 export { ApiError };
