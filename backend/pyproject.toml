@@ -1,0 +1,30 @@
+[project]
+name = "al-noor-perfumes-backend"
+version = "1.0.0"
+description = "Al-Noor Perfumes E-Commerce Backend API"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.115.0",
+    "sqlmodel>=0.0.22",
+    "alembic>=1.14.0",
+    "psycopg2-binary>=2.9.10",
+    "python-jose[cryptography]>=3.3.0",
+    "pwdlib[argon2]>=0.2.0",
+    "cloudinary>=1.40.0",
+    "nanoid>=2.0.0",
+    "cryptography>=43.0.0",
+    "pydantic[email]>=2.9.0",
+    "pydantic-settings>=2.6.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-cov>=6.0.0",
+    "httpx>=0.28.0",
+    "ruff>=0.7.0",
+    "mypy>=1.13.0",
+]
+
+[project.scripts]
+seed = "app.seed:main"

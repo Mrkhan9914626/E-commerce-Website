@@ -1,0 +1,56 @@
+import { Routes, Route } from 'react-router-dom';
+import { CartProvider } from './context/CartContext';
+import { AdminProvider } from './context/AdminContext';
+import Header from './components/layout/Header';
+import Footer from './components/layout/Footer';
+import { Suspense, lazy } from 'react';
+import LoadingSpinner from './components/ui/LoadingSpinner';
+
+// Lazy-loaded routes
+const Home = lazy(() => import('./routes/Home'));
+const Products = lazy(() => import('./routes/Products'));
+const ProductDetail = lazy(() => import('./routes/ProductDetail'));
+const Cart = lazy(() => import('./routes/Cart'));
+const Checkout = lazy(() => import('./routes/Checkout'));
+const OrderConfirmation = lazy(() => import('./routes/OrderConfirmation'));
+const OrderLookup = lazy(() => import('./routes/OrderLookup'));
+const AdminLogin = lazy(() => import('./routes/admin/Login'));
+const ChangePassword = lazy(() => import('./routes/admin/ChangePassword'));
+const AdminDashboard = lazy(() => import('./routes/admin/Dashboard'));
+const ProductManagement = lazy(() => import('./routes/admin/ProductManagement'));
+const OrderManagement = lazy(() => import('./routes/admin/OrderManagement'));
+const NotFound = lazy(() => import('./routes/NotFound'));
+
+function App() {
+  return (
+    <CartProvider>
+      <AdminProvider>
+        <div className="flex min-h-screen flex-col">
+          <Header />
+          <main className="flex-1">
+            <Suspense fallback={<LoadingSpinner />}>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/products" element={<Products />} />
+                <Route path="/products/:id" element={<ProductDetail />} />
+                <Route path="/cart" element={<Cart />} />
+                <Route path="/checkout" element={<Checkout />} />
+                <Route path="/order-confirmation" element={<OrderConfirmation />} />
+                <Route path="/order-lookup" element={<OrderLookup />} />
+                <Route path="/admin/login" element={<AdminLogin />} />
+                <Route path="/admin/change-password" element={<ChangePassword />} />
+                <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/admin/products" element={<ProductManagement />} />
+                <Route path="/admin/orders" element={<OrderManagement />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </main>
+          <Footer />
+        </div>
+      </AdminProvider>
+    </CartProvider>
+  );
+}
+
+export default App;

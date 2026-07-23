@@ -1,0 +1,138 @@
+from fastapi import APIRouter, HTTPException, status, Request, Response
+from app.db import SessionDep
+from app.schemas.order import (
+    PlaceOrderRequest,
+    OrderConfirmation,
+    OrderDetail,
+    OrderLineItem,
+)
+from app.schemas.error import ErrorResponse
+from app.services import order_service, cart_service
+
+CART_COOKIE_NAME = "alnoor_cart"
+
+router = APIRouter(tags=["Orders"])
+
+
+@router.post(
+    "/api/orders",
+    response_model=OrderConfirmation,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        400: {"model": ErrorResponse, "description": "Validation error or out of stock"},
+    },
+)
+def place_order(
+    request: Request,
+    order_data: PlaceOrderRequest,
+    session: SessionDep,
+):
+    """Place a new order from the current cart contents (Cash on Delivery)."""
+    # Read and validate cart from encrypted cookie
+    encrypted = request.cookies.get(CART_COOKIE_NAME)
+    if not encrypted:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "Cannot place order: your cart is empty. Add items to your cart first.",
+                }
+            },
+        )
+
+    cart_data = cart_service.decrypt_cart(encrypted)
+    if not cart_data or not cart_data.get("items"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "Cannot place order: your cart is empty. Add items to your cart first.",
+                }
+            },
+        )
+
+    try:
+        order = order_service.create_order(
+            session=session,
+            customer_name=order_data.customer_name,
+            customer_email=order_data.customer_email,
+            customer_phone=order_data.customer_phone,
+            delivery_address=order_data.delivery_address,
+            cart_items=cart_data["items"],
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error": {
+                    "code": "ORDER_ERROR",
+                    "message": str(e),
+                }
+            },
+        )
+
+    # Clear the cart cookie after successful order
+    response = Response()
+    response.delete_cookie(CART_COOKIE_NAME, path="/")
+
+    return OrderConfirmation(
+        order_id=order.order_id_display,
+        status=order.status.value,
+        total_pkr=order.total_pkr,
+        line_items=[
+            OrderLineItem(
+                product_name=li.product_name,
+                size_ml=li.size_ml,
+                unit_price_pkr=li.unit_price_pkr,
+                quantity=li.quantity,
+                subtotal_pkr=li.subtotal_pkr,
+            )
+            for li in order.line_items
+        ],
+    )
+
+
+@router.get(
+    "/api/orders/lookup/{order_id}",
+    response_model=OrderDetail,
+    responses={
+        404: {"model": ErrorResponse, "description": "Order not found"},
+    },
+)
+def lookup_order(order_id: str, session: SessionDep):
+    """Look up an order by its display ID (e.g., ANP-7X3K2F9R)."""
+    order = order_service.get_order_by_display_id(session, order_id)
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": f"Order with id={order_id} not found. Please check your Order ID and try again.",
+                }
+            },
+        )
+
+    return OrderDetail(
+        order_id=order.order_id_display,
+        customer_name=order.customer_name,
+        status=order.status.value,
+        total_pkr=order.total_pkr,
+        created_at=order.created_at,
+        customer_email=order.customer_email,
+        customer_phone=order.customer_phone,
+        delivery_address=order.delivery_address,
+        notes=order.notes,
+        line_items=[
+            OrderLineItem(
+                product_name=li.product_name,
+                size_ml=li.size_ml,
+                unit_price_pkr=li.unit_price_pkr,
+                quantity=li.quantity,
+                subtotal_pkr=li.subtotal_pkr,
+            )
+            for li in order.line_items
+        ],
+    )
