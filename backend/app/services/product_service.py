@@ -1,12 +1,45 @@
-from sqlmodel import Session, select
+from sqlmodel import Session, select, text
 from app.models.product import Product, SizeVariant
 from app.models.order import OrderLineItem
 from typing import Optional
+from collections import defaultdict
 
 
 def get_all_products(session: Session) -> list[Product]:
     statement = select(Product).order_by(Product.created_at.desc())
     return list(session.exec(statement).all())
+
+
+def get_top_sellers(session: Session, limit: int = 5) -> list[Product]:
+    """Return top-selling products.
+
+    Priority:
+    1. Admin-flagged (is_top_seller=True) products
+    2. Best sellers by order volume (if no admin picks)
+    3. Newest products (fallback)
+    """
+    # Priority 1: admin-flagged top sellers
+    flagged = session.exec(
+        select(Product).where(Product.is_top_seller == True).limit(limit)  # noqa: E712
+    ).all()
+    if flagged:
+        return list(flagged)
+
+    # Priority 2: aggregate order line items by volume
+    stmt = select(
+        OrderLineItem.product_id,
+        text("SUM(quantity) as total_sold"),
+    ).group_by(OrderLineItem.product_id).order_by(text("total_sold DESC")).limit(limit)
+
+    rows = session.exec(stmt).all()
+    if rows:
+        product_ids = [row[0] for row in rows if row[0]]
+        products = {p.id: p for p in session.exec(select(Product).where(Product.id.in_(product_ids))).all()}
+        return [products[pid] for pid in product_ids if pid in products]
+
+    # Priority 3: newest products
+    fallback = select(Product).order_by(Product.created_at.desc()).limit(limit)
+    return list(session.exec(fallback).all())
 
 
 def get_product_by_id(session: Session, product_id: str) -> Optional[Product]:
@@ -52,6 +85,7 @@ def update_product(
     name: Optional[str] = None,
     description: Optional[str] = None,
     stock_quantity: Optional[int] = None,
+    is_top_seller: Optional[bool] = None,
     variants_data: Optional[list[dict]] = None,
 ) -> Product:
     if name is not None:
@@ -60,6 +94,8 @@ def update_product(
         product.description = description
     if stock_quantity is not None:
         product.stock_quantity = stock_quantity
+    if is_top_seller is not None:
+        product.is_top_seller = is_top_seller
 
     if variants_data is not None:
         # Update existing variants in-place so UUIDs stay the same.

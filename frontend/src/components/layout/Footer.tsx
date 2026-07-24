@@ -57,15 +57,15 @@ const Footer = () => {
             <div className="flex flex-wrap gap-6 text-sm text-muted">
               <span className="flex items-center gap-2">
                 <span className="text-gold-soft">◆</span>
-                Lahore, Pakistan
+                Charsadda, Pakistan
               </span>
               <span className="flex items-center gap-2">
                 <span className="text-gold-soft">◆</span>
-                +92 300 1234567
+                +92 314 1945900
               </span>
               <span className="flex items-center gap-2">
                 <span className="text-gold-soft">◆</span>
-                info@alnoorperfumes.com
+                alnoorperfume9@gmail.com
               </span>
             </div>
           </div>

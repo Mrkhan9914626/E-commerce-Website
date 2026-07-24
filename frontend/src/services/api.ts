@@ -71,6 +71,7 @@ export interface ProductSummary {
   name: string;
   image_url: string | null;
   stock_quantity: number;
+  is_top_seller: boolean;
   min_price_pkr: number | null;
   default_variant_id: string | null;
 }
@@ -171,6 +172,23 @@ export interface UpdateOrderStatusRequest {
   status: string;
 }
 
+export interface ReviewResponse {
+  id: string;
+  customer_name: string;
+  rating: number;
+  title: string | null;
+  content: string;
+  created_at: string;
+}
+
+export interface ReviewCreateRequest {
+  customer_name: string;
+  customer_email?: string;
+  rating: number;
+  title?: string;
+  content: string;
+}
+
 // ─── API Functions ──────────────────────────────────────
 
 // Products
@@ -233,6 +251,17 @@ export const adminGetOrder = (id: string) =>
 
 export const adminUpdateOrderStatus = (id: string, data: UpdateOrderStatusRequest) =>
   request<OrderDetail>(`/admin/orders/${id}`, { method: 'PATCH', body: data });
+
+// Top Sellers
+export const getTopSellers = (limit = 5) =>
+  request<ProductSummary[]>(`/products/top-sellers?limit=${limit}`);
+
+// Reviews
+export const getReviews = () =>
+  request<ReviewResponse[]>('/reviews');
+
+export const submitReview = (data: ReviewCreateRequest) =>
+  request<ReviewResponse>('/reviews', { method: 'POST', body: data });
 
 // Contact
 export const submitContactForm = (data: {

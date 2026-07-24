@@ -13,6 +13,7 @@ class ProductSummary(BaseModel):
     name: str
     image_url: Optional[str] = None
     stock_quantity: int
+    is_top_seller: bool = False
     min_price_pkr: Optional[float] = None
     default_variant_id: Optional[str] = None
 

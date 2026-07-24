@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Query
 from app.db import SessionDep
 from app.services import product_service
 from app.schemas.product import ProductSummary, ProductDetail
@@ -17,6 +17,28 @@ def list_products(session: SessionDep):
             name=p.name,
             image_url=p.image_url,
             stock_quantity=p.stock_quantity,
+            is_top_seller=p.is_top_seller,
+            min_price_pkr=min((v.price_pkr for v in p.variants), default=None),
+            default_variant_id=p.variants[0].id if p.variants else None,
+        )
+        for p in products
+    ]
+
+
+@router.get(
+    "/api/products/top-sellers",
+    response_model=list[ProductSummary],
+)
+def top_sellers(session: SessionDep, limit: int = Query(default=5, ge=1, le=20)):
+    """Return top-selling products by order quantity."""
+    products = product_service.get_top_sellers(session, limit=limit)
+    return [
+        ProductSummary(
+            id=p.id,
+            name=p.name,
+            image_url=p.image_url,
+            stock_quantity=p.stock_quantity,
+            is_top_seller=p.is_top_seller,
             min_price_pkr=min((v.price_pkr for v in p.variants), default=None),
             default_variant_id=p.variants[0].id if p.variants else None,
         )

@@ -68,6 +68,7 @@ def admin_create_product(
         name=product.name,
         image_url=product.image_url,
         stock_quantity=product.stock_quantity,
+        is_top_seller=product.is_top_seller,
         description=product.description,
         variants=[
             SizeVariant(id=v.id, size_ml=v.size_ml, price_pkr=v.price_pkr)
@@ -176,6 +177,7 @@ def admin_update_product(
         name=data.get("name"),
         description=data.get("description"),
         stock_quantity=data.get("stock_quantity"),
+        is_top_seller=data.get("is_top_seller"),
         variants_data=variants_data,
     )
 
@@ -184,6 +186,7 @@ def admin_update_product(
         name=product.name,
         image_url=product.image_url,
         stock_quantity=product.stock_quantity,
+        is_top_seller=product.is_top_seller,
         description=product.description,
         variants=[
             SizeVariant(id=v.id, size_ml=v.size_ml, price_pkr=v.price_pkr)

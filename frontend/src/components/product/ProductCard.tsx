@@ -63,6 +63,18 @@ const ProductCard = ({ product }: ProductCardProps) => {
           </div>
         )}
 
+        {/* Top Seller badge */}
+        {product.is_top_seller && (
+          <div className="absolute left-2.5 top-2.5 z-10">
+            <span
+              className="inline-flex items-center gap-1 border border-gold-soft/50 bg-ink-raised/90 px-2.5 py-0.5 text-[10px] font-body font-medium uppercase tracking-widest text-gold"
+              style={{ borderRadius: '2px' }}
+            >
+              ★ Top Seller
+            </span>
+          </div>
+        )}
+
         {outOfStock && (
           <div className="absolute inset-0 flex items-center justify-center bg-ink/60">
             <span

@@ -22,6 +22,7 @@ const ProductManagement = () => {
   const [formDescription, setFormDescription] = useState('');
   const [formStock, setFormStock] = useState(0);
   const [formImage, setFormImage] = useState<File | null>(null);
+  const [formIsTopSeller, setFormIsTopSeller] = useState(false);
   const [formVariants, setFormVariants] = useState<{ size_ml: number; price_pkr: number }[]>([
     { size_ml: 30, price_pkr: 0 },
   ]);
@@ -57,6 +58,7 @@ const ProductManagement = () => {
     setFormDescription('');
     setFormStock(0);
     setFormImage(null);
+    setFormIsTopSeller(false);
     setFormVariants([{ size_ml: 30, price_pkr: 0 }]);
     setEditingProduct(null);
     setSaveError(null);
@@ -68,6 +70,7 @@ const ProductManagement = () => {
     setFormDescription(product.description || '');
     setFormStock(product.stock_quantity);
     setFormImage(null);
+    setFormIsTopSeller(product.is_top_seller);
     setFormVariants(
       product.variants.map((v) => ({ size_ml: v.size_ml, price_pkr: v.price_pkr }))
     );
@@ -104,6 +107,7 @@ const ProductManagement = () => {
           name: formName,
           description: formDescription || null,
           stock_quantity: formStock,
+          is_top_seller: formIsTopSeller,
           variants: JSON.stringify(formVariants),
         });
         setProducts((prev) => prev.map((p) => (p.id === editingProduct.id ? updated : p)));
@@ -210,6 +214,37 @@ const ProductManagement = () => {
               />
             </div>
 
+            {/* Top Seller Toggle */}
+            <div className="mb-4 flex items-center gap-3 rounded-sharp border border-gold-soft/15 bg-ink p-4">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={formIsTopSeller}
+                onClick={() => setFormIsTopSeller(!formIsTopSeller)}
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${
+                  formIsTopSeller
+                    ? 'border-gold bg-gold/20'
+                    : 'border-gold-soft/30 bg-ink-raised'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform duration-200 ${
+                    formIsTopSeller ? 'translate-x-[14px] bg-gold' : 'translate-x-[3px] bg-muted'
+                  }`}
+                />
+              </button>
+              <div>
+                <label className="block text-sm font-body font-medium text-cream">
+                  Top Seller
+                </label>
+                <p className="text-xs text-muted/60">
+                  {formIsTopSeller
+                    ? 'This product will appear in the Top Sellers section'
+                    : 'Toggle to feature this product as a Top Seller'}
+                </p>
+              </div>
+            </div>
+
             {/* Variants */}
             <div className="mb-6">
               <div className="mb-2 flex items-center justify-between">
@@ -289,6 +324,7 @@ const ProductManagement = () => {
             <thead className="border-b border-gold-soft/20 bg-ink-raised">
               <tr>
                 <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Name</th>
+                <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Top Seller</th>
                 <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Stock</th>
                 <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Variants</th>
                 <th className="px-4 py-3 font-body font-medium text-muted uppercase tracking-wider text-xs">Actions</th>
@@ -298,6 +334,13 @@ const ProductManagement = () => {
               {products.map((product) => (
                 <tr key={product.id} className="border-b border-gold-soft/10">
                   <td className="px-4 py-3 font-body text-cream">{product.name}</td>
+                  <td className="px-4 py-3">
+                    {product.is_top_seller ? (
+                      <span className="badge bg-gold/15 text-gold border border-gold-soft/40">★ Top Seller</span>
+                    ) : (
+                      <span className="text-muted/40 text-xs">—</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <span className={`badge ${product.stock_quantity > 0 ? 'bg-green-900/30 text-green-400 border border-green-800' : 'bg-red-900/30 text-red-400 border border-red-800'}`}>
                       {product.stock_quantity > 0 ? `${product.stock_quantity} units` : 'Out of Stock'}

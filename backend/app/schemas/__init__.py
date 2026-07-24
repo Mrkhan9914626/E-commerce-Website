@@ -27,6 +27,7 @@ from app.schemas.contact import (
     ContactMessageSummary,
 )
 from app.schemas.error import ErrorResponse
+from app.schemas.review import ReviewResponse, ReviewCreate
 
 __all__ = [
     "ProductSummary",
@@ -52,4 +53,6 @@ __all__ = [
     "ContactFormRequest",
     "ContactMessageResponse",
     "ContactMessageSummary",
+    "ReviewResponse",
+    "ReviewCreate",
 ]

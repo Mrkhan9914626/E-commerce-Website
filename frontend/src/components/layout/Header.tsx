@@ -11,6 +11,8 @@ const Header = () => {
     { to: '/', label: 'Home' },
     { to: '/products', label: 'Products' },
     { to: '/about', label: 'About' },
+    { to: '/review', label: 'Reviews' },
+    { to: '/contact', label: 'Contact' },
     { to: '/order-lookup', label: 'Track Order' },
   ];
 

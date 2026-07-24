@@ -29,6 +29,7 @@ class Product(SQLModel, table=True):
     description: Optional[str] = Field(default=None)
     image_url: Optional[str] = Field(default=None)
     stock_quantity: int = Field(default=0, ge=0)
+    is_top_seller: bool = Field(default=False)
     cloudinary_public_id: Optional[str] = Field(default=None, unique=True)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(

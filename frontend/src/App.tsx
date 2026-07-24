@@ -3,6 +3,7 @@ import { CartProvider } from './context/CartContext';
 import { AdminProvider } from './context/AdminContext';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
+import ScrollToTop from './components/layout/ScrollToTop';
 import { Suspense, lazy } from 'react';
 import LoadingSpinner from './components/ui/LoadingSpinner';
 
@@ -20,6 +21,7 @@ const ReturnPolicy = lazy(() => import('./routes/ReturnPolicy'));
 const Privacy = lazy(() => import('./routes/Privacy'));
 const Terms = lazy(() => import('./routes/Terms'));
 const Contact = lazy(() => import('./routes/Contact'));
+const Review = lazy(() => import('./routes/Review'));
 const ContactMessages = lazy(() => import('./routes/admin/ContactMessages'));
 const AdminLogin = lazy(() => import('./routes/admin/Login'));
 const ChangePassword = lazy(() => import('./routes/admin/ChangePassword'));
@@ -33,6 +35,7 @@ function App() {
     <CartProvider>
       <AdminProvider>
         <div className="flex min-h-screen flex-col">
+          <ScrollToTop />
           <Header />
           <main className="flex-1">
             <Suspense fallback={<LoadingSpinner />}>
@@ -44,6 +47,7 @@ function App() {
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/terms" element={<Terms />} />
                 <Route path="/contact" element={<Contact />} />
+                <Route path="/review" element={<Review />} />
                 <Route path="/products" element={<Products />} />
                 <Route path="/products/:id" element={<ProductDetail />} />
                 <Route path="/cart" element={<Cart />} />

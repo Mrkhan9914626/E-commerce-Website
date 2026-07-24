@@ -9,7 +9,7 @@ from sqlmodel import SQLModel
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 # Import all models so they're registered with SQLModel
-from app.models import Product, SizeVariant, Order, OrderLineItem, Admin  # noqa
+from app.models import Product, SizeVariant, Order, OrderLineItem, Admin, ContactMessage, Review  # noqa
 
 config = context.config
 if config.config_file_name is not None:
