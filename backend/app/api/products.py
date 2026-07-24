@@ -17,6 +17,8 @@ def list_products(session: SessionDep):
             name=p.name,
             image_url=p.image_url,
             stock_quantity=p.stock_quantity,
+            min_price_pkr=min((v.price_pkr for v in p.variants), default=None),
+            default_variant_id=p.variants[0].id if p.variants else None,
         )
         for p in products
     ]

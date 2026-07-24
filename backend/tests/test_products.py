@@ -21,6 +21,10 @@ def test_list_products_returns_all_products(client, session: Session):
     assert data[0]["id"] == product.id
     assert "image_url" in data[0]
     assert "stock_quantity" in data[0]
+    assert "min_price_pkr" in data[0]
+    assert data[0]["min_price_pkr"] is None  # no variants seeded
+    assert "default_variant_id" in data[0]
+    assert data[0]["default_variant_id"] is None
 
 
 def test_product_detail_returns_full_product_with_variants(client, session: Session):

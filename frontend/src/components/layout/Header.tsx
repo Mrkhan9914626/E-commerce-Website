@@ -18,12 +18,12 @@ const Header = () => {
     <header className="sticky top-0 z-50 border-b border-gold-soft bg-ink/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-3 group">
-          <span className="text-xl transition-transform duration-300 group-hover:scale-110">◆</span>
-          <span className="font-display text-xl tracking-display font-semibold text-gold">
-            Al-Noor
-            <span className="text-cream font-light"> Perfumes</span>
-          </span>
+        <Link to="/" className="flex items-center group">
+          <img
+            src="/logo.png"
+            alt="Al-Noor Perfumes"
+            className="h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+          />
         </Link>
 
         {/* Desktop Nav */}

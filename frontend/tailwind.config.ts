@@ -60,6 +60,7 @@ export default {
         'arch': '4px',
       },
       fontSize: {
+        'display-hero': ['5.5rem', { lineHeight: '1', letterSpacing: '0.02em' }],
         'display-1': ['3.25rem', { lineHeight: '1.15', letterSpacing: '0.04em' }],
         'display-2': ['2.25rem', { lineHeight: '1.2', letterSpacing: '0.03em' }],
         'display-3': ['1.5rem', { lineHeight: '1.3', letterSpacing: '0.03em' }],

@@ -31,11 +31,9 @@ const ProductGrid = ({ products, loading, error, onRetry }: ProductGridProps) =>
   }
 
   return (
-    <div className="grid grid-cols-2 gap-px bg-gold-soft/10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-5 sm:gap-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {products.map((product) => (
-        <div key={product.id} className="bg-ink">
-          <ProductCard product={product} />
-        </div>
+        <ProductCard key={product.id} product={product} />
       ))}
     </div>
   );

@@ -33,31 +33,31 @@ const Home = () => {
   return (
     <div>
       {/* ─── Hero Section ─────────────────────────────── */}
-      <section className="relative overflow-hidden bg-ink py-28 md:py-36">
-        {/* Lattice background pattern — marketing surface only */}
+      <section className="relative overflow-hidden bg-ink py-32 md:py-44">
+        {/* Hero background image */}
+        <div className="absolute inset-0">
+          <img
+            src="/hero-bg.jpeg"
+            alt=""
+            className="h-full w-full object-cover"
+            aria-hidden="true"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-ink/60 via-ink/70 to-ink/80" />
+        </div>
+        {/* Lattice overlay */}
         <div
-          className="absolute inset-0 opacity-40"
+          className="absolute inset-0 opacity-10"
           style={{
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0L60 30L30 60L0 30Z' stroke='rgba(212,175,90,0.08)' fill='none' stroke-width='0.5'/%3E%3Cpath d='M0 0L60 60M60 0L0 60' stroke='rgba(212,175,90,0.06)' stroke-width='0.5'/%3E%3C/svg%3E")`,
             backgroundSize: '60px 60px',
           }}
         />
-        {/* Radial glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-gold/3 blur-3xl pointer-events-none" />
 
         <div className="relative mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
-          {/* Hero Image */}
-          <div className="mb-8 flex justify-center">
-            <img
-              src="/hero-logo.png"
-              alt="Al-Noor Perfumes"
-              className="h-32 w-auto object-contain drop-shadow-[0_0_30px_rgba(212,175,90,0.3)]"
-            />
-          </div>
           <div className="mb-8 inline-flex items-center gap-3 border border-gold-soft/30 px-5 py-2" style={{ borderRadius: '2px' }}>
             <span className="text-gold-soft text-xs uppercase tracking-widest font-body font-medium">Royal Edition</span>
           </div>
-          <h1 className="mb-6 font-display text-display-1 md:text-7xl font-semibold text-cream leading-tight">
+          <h1 className="mb-6 font-display text-5xl md:text-display-hero font-bold text-cream leading-none tracking-display">
             Al-Noor
             <br />
             <span className="text-gold">Perfumes</span>
@@ -66,20 +66,12 @@ const Home = () => {
             Discover the essence of Arabian luxury. Premium fragrances and attars,
             crafted with tradition and passion.
           </p>
-          <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-            <Link
-              to="/products"
-              className="btn-primary py-4 px-10 text-sm"
-            >
-              Explore Collection
-            </Link>
-            <Link
-              to="/order-lookup"
-              className="btn-secondary py-4 px-10 text-sm"
-            >
-              Track Order
-            </Link>
-          </div>
+          <Link
+            to="/products"
+            className="btn-primary py-5 px-12 text-sm inline-block"
+          >
+            Explore Collection
+          </Link>
         </div>
       </section>
 
@@ -87,7 +79,7 @@ const Home = () => {
       <div className="section-divider" />
 
       {/* ─── Featured Products ────────────────────────── */}
-      <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 lg:px-8">
         <div className="mb-10 flex items-end justify-between">
           <div>
             <p className="mb-1 text-xs font-body font-medium uppercase tracking-wider text-gold-soft">
@@ -99,7 +91,7 @@ const Home = () => {
           </div>
           <Link
             to="/products"
-            className="hidden sm:inline-flex items-center gap-1 text-sm font-body font-medium uppercase tracking-wider text-gold hover:text-gold-300 transition-colors"
+            className="inline-flex items-center gap-1 text-sm font-body font-medium uppercase tracking-wider text-gold hover:text-gold-300 transition-colors"
           >
             View All
             <span className="text-xs ml-1">→</span>
@@ -111,14 +103,6 @@ const Home = () => {
           error={error}
           onRetry={fetchProducts}
         />
-        <div className="mt-8 text-center sm:hidden">
-          <Link
-            to="/products"
-            className="btn-secondary py-3 px-8 text-sm"
-          >
-            View All Products
-          </Link>
-        </div>
       </section>
 
       {/* ─── Section Divider ──────────────────────────── */}

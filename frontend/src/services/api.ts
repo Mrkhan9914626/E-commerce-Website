@@ -71,6 +71,8 @@ export interface ProductSummary {
   name: string;
   image_url: string | null;
   stock_quantity: number;
+  min_price_pkr: number | null;
+  default_variant_id: string | null;
 }
 
 export interface SizeVariant {

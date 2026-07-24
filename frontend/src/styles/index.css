@@ -110,14 +110,24 @@
 
   .section-divider {
     @apply relative flex items-center justify-center my-12;
+    pointer-events: none;
   }
   .section-divider::before {
     content: '';
-    @apply absolute w-full h-px bg-gold-soft;
+    @apply absolute w-full h-px;
+    background: linear-gradient(
+      to right,
+      var(--color-gold-soft) 0%,
+      var(--color-gold-soft) calc(50% - 2rem),
+      transparent calc(50% - 2rem),
+      transparent calc(50% + 2rem),
+      var(--color-gold-soft) calc(50% + 2rem),
+      var(--color-gold-soft) 100%
+    );
   }
   .section-divider::after {
     content: '◆';
-    @apply relative z-10 px-3 text-gold text-sm bg-ink;
+    @apply relative z-10 px-0 text-gold text-sm;
   }
 
   /* ─── Ornamental Separator ──────────────────────── */
