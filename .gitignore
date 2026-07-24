@@ -17,7 +17,7 @@ build/
 .env
 .env.local
 .env.*.local
-
+.mcp.json
 # IDE
 .idea/
 *.swp
