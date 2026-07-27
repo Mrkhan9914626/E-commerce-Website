@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.db import create_db_and_tables
 from app.api import products, cart, orders, contact as contact_router, reviews
-from app.api.admin import auth as admin_auth, products as admin_products, orders as admin_orders, contact_messages as admin_contact_messages
+from app.api.admin import auth as admin_auth, products as admin_products, orders as admin_orders, contact_messages as admin_contact_messages, dashboard as admin_dashboard, frequent_customers as admin_frequent_customers
 from app.middleware.rate_limit import RateLimitMiddleware
 
 
@@ -64,6 +64,8 @@ app.include_router(admin_orders.router)
 app.include_router(contact_router.router)
 app.include_router(reviews.router)
 app.include_router(admin_contact_messages.router)
+app.include_router(admin_dashboard.router)
+app.include_router(admin_frequent_customers.router)
 
 
 @app.get("/")
