@@ -47,8 +47,14 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     } catch {
       throw new ApiError('An unexpected error occurred', response.status, 'UNKNOWN');
     }
-    // Handle structured error envelope: { error: { code, message, field } }
-    const err = errorData?.error || errorData;
+    // Handle structured error envelope from FastAPI.
+    // FastAPI wraps HTTPException detail in { detail: { error: { code, message } } },
+    // so try the nested error object first, then the detail itself, then the whole payload.
+    const err =
+      errorData?.error ||
+      errorData?.detail?.error ||
+      errorData?.detail ||
+      errorData;
     throw new ApiError(
       err?.message || err?.detail || 'An unexpected error occurred',
       response.status,
@@ -112,11 +118,21 @@ export interface CartResponse {
   total_pkr: number;
 }
 
+export interface DirectItem {
+  product_id: string;
+  size_variant_id: string;
+  product_name: string;
+  size_ml: number;
+  unit_price_pkr: number;
+  quantity: number;
+}
+
 export interface PlaceOrderRequest {
   customer_name: string;
   customer_email: string;
   customer_phone: string;
   delivery_address: string;
+  direct_items?: DirectItem[];
 }
 
 export interface OrderConfirmation {
@@ -208,6 +224,9 @@ export const updateCartItemQuantity = (itemId: string, data: UpdateQuantityReque
 export const removeCartItem = (itemId: string) =>
   request<CartResponse>(`/cart/items/${itemId}`, { method: 'DELETE' });
 
+export const clearCart = () =>
+  request<{ message: string }>('/cart', { method: 'DELETE' });
+
 // Orders
 export const placeOrder = (data: PlaceOrderRequest) =>
   request<OrderConfirmation>('/orders', { method: 'POST', body: data });
@@ -252,6 +271,9 @@ export const adminGetOrder = (id: string) =>
 export const adminUpdateOrderStatus = (id: string, data: UpdateOrderStatusRequest) =>
   request<OrderDetail>(`/admin/orders/${id}`, { method: 'PATCH', body: data });
 
+export const adminDeleteOrder = (id: string) =>
+  request<{ message: string }>(`/admin/orders/${id}`, { method: 'DELETE' });
+
 // Top Sellers
 export const getTopSellers = (limit = 5) =>
   request<ProductSummary[]>(`/products/top-sellers?limit=${limit}`);
@@ -266,21 +288,87 @@ export const submitReview = (data: ReviewCreateRequest) =>
 // Contact
 export const submitContactForm = (data: {
   name: string;
-  email: string;
-  subject: string;
+  phone?: string;
+  email?: string;
+  subject?: string;
   message: string;
-}) => request<{ id: string; name: string; email: string; subject: string; message: string; created_at: string }>(
+}) => request<{ id: string; name: string; phone?: string; email?: string; subject?: string; message: string; created_at: string }>(
   '/contact', { method: 'POST', body: data }
 );
 
 // Admin Contact Messages
 export const adminGetContactMessages = () =>
-  request<Array<{ id: string; name: string; email: string; subject: string; created_at: string }>>('/admin/contact-messages');
+  request<Array<{ id: string; name: string; email?: string; phone?: string; subject?: string; created_at: string }>>('/admin/contact-messages');
 
 export const adminGetContactMessage = (id: string) =>
-  request<{ id: string; name: string; email: string; subject: string; message: string; created_at: string }>(`/admin/contact-messages/${id}`);
+  request<{ id: string; name: string; email?: string; phone?: string; subject?: string; message: string; created_at: string }>(`/admin/contact-messages/${id}`);
 
 export const adminDeleteContactMessage = (id: string) =>
   request<void>(`/admin/contact-messages/${id}`, { method: 'DELETE' });
+
+// ─── Dashboard ─────────────────────────────────────────
+
+export interface WeeklyRevenuePoint {
+  day: string;
+  amount: number;
+}
+
+export interface MonthlyRevenuePoint {
+  month: string;
+  amount: number;
+}
+
+export interface YearlyRevenuePoint {
+  year: string;
+  amount: number;
+}
+
+export interface RevenueChart {
+  weekly: WeeklyRevenuePoint[];
+  monthly: MonthlyRevenuePoint[];
+  yearly: YearlyRevenuePoint[];
+}
+
+export interface KPIData {
+  total_revenue_current: number;
+  revenue_change_pct: number;
+  total_orders: number;
+  orders_change_pct: number;
+  total_customers: number;
+  customers_change_pct: number;
+  avg_order_value: number;
+  avg_order_value_change_pct: number;
+}
+
+export interface RecentOrder {
+  order_id: string;
+  customer_name: string;
+  status: string;
+  total: number;
+  created_at: string;
+}
+
+export interface DashboardResponse {
+  kpis: KPIData;
+  revenue_chart: RevenueChart;
+  recent_orders: RecentOrder[];
+  unread_messages_count: number;
+}
+
+export interface FrequentCustomer {
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  total_orders: number;
+  total_spent_pkr: number;
+  avg_order_value_pkr: number;
+  last_order_date: string;
+}
+
+export const getDashboard = () =>
+  request<DashboardResponse>('/admin/dashboard');
+
+export const getFrequentCustomers = (minOrders: number) =>
+  request<FrequentCustomer[]>(`/admin/frequent-customers?min_orders=${minOrders}`);
 
 export { ApiError };
