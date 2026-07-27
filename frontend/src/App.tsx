@@ -28,6 +28,7 @@ const ChangePassword = lazy(() => import('./routes/admin/ChangePassword'));
 const AdminDashboard = lazy(() => import('./routes/admin/Dashboard'));
 const ProductManagement = lazy(() => import('./routes/admin/ProductManagement'));
 const OrderManagement = lazy(() => import('./routes/admin/OrderManagement'));
+const FrequentCustomers = lazy(() => import('./routes/admin/FrequentCustomers'));
 const NotFound = lazy(() => import('./routes/NotFound'));
 
 function App() {
@@ -60,6 +61,7 @@ function App() {
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/products" element={<ProductManagement />} />
                 <Route path="/admin/orders" element={<OrderManagement />} />
+                <Route path="/admin/frequent-customers" element={<FrequentCustomers />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
