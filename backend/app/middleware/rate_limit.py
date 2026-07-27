@@ -5,7 +5,8 @@ For production, replace with Redis-backed rate limiting (e.g., slowapi).
 
 import time
 from collections import defaultdict
-from fastapi import Request, Response, HTTPException, status
+from fastapi import Request, Response
+from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp
 
@@ -51,9 +52,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         if current_count >= max_requests:
             retry_after = int(self._windows[key][0] + window_seconds - now) + 1
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail={
+            return JSONResponse(
+                status_code=429,
+                content={
                     "error": {
                         "code": "RATE_LIMITED",
                         "message": f"Rate limit exceeded. {max_requests} requests per {window_seconds}s allowed. Retry after {retry_after} seconds.",
