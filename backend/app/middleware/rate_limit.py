@@ -30,6 +30,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return (60, 60)  # 60 requests per minute for public API
 
     async def dispatch(self, request: Request, call_next) -> Response:
+        # Allow tests to bypass rate limiting
+        if getattr(self, "disable", False):
+            return await call_next(request)
+
         # Only rate-limit API routes
         if not request.url.path.startswith("/api/"):
             return await call_next(request)

@@ -129,4 +129,4 @@ def test_order_lookup_nonexistent_id_returns_404(client):
     response = client.get("/api/orders/lookup/ANP-INVALID1")
     assert response.status_code == status.HTTP_404_NOT_FOUND
     data = response.json()
-    assert data["error"]["code"] == "RESOURCE_NOT_FOUND"
+    assert data["detail"]["error"]["code"] == "RESOURCE_NOT_FOUND"

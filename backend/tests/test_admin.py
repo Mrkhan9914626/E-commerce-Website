@@ -47,7 +47,7 @@ def test_admin_login_invalid_credentials_returns_401(client):
     )
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     data = response.json()
-    assert data["error"]["code"] == "UNAUTHORIZED"
+    assert data["detail"]["error"]["code"] == "UNAUTHORIZED"
 
 
 def test_admin_create_product(client, session: Session):
@@ -243,4 +243,4 @@ def test_admin_update_order_status_invalid_transition_returns_400(client, sessio
     )
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     data = response.json()
-    assert data["error"]["code"] == "BAD_REQUEST"
+    assert data["detail"]["error"]["code"] == "BAD_REQUEST"

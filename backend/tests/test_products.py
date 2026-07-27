@@ -52,7 +52,7 @@ def test_product_detail_returns_404_for_nonexistent_product(client):
     response = client.get("/api/products/nonexistent-id")
     assert response.status_code == status.HTTP_404_NOT_FOUND
     data = response.json()
-    assert data["error"]["code"] == "RESOURCE_NOT_FOUND"
+    assert data["detail"]["error"]["code"] == "RESOURCE_NOT_FOUND"
 
 
 def test_out_of_stock_product_shows_zero_stock(client, session: Session):

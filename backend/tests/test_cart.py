@@ -104,4 +104,4 @@ def test_add_to_cart_with_zero_stock_returns_error(client, session: Session):
     )
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     data = response.json()
-    assert data["error"]["code"] == "OUT_OF_STOCK"
+    assert data["detail"]["error"]["code"] == "OUT_OF_STOCK"

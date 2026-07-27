@@ -16,7 +16,7 @@ describe('Product Grid Smoke Test', () => {
         </CartProvider>
       </BrowserRouter>,
     );
-    // The app should render the header with the brand name
-    expect(screen.getByText(/Al-Noor Perfumes/i)).toBeTruthy();
+    // The app should render the brand name (appears in both header and footer)
+    expect(screen.getAllByText(/Al-Noor Perfumes/i).length).toBeGreaterThanOrEqual(1);
   });
 });
