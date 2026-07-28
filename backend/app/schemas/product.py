@@ -16,6 +16,7 @@ class ProductSummary(BaseModel):
     is_top_seller: bool = False
     min_price_pkr: Optional[float] = None
     default_variant_id: Optional[str] = None
+    variants: list[SizeVariant] = []
 
 
 class ProductDetail(ProductSummary):

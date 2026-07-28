@@ -20,6 +20,10 @@ def list_products(session: SessionDep):
             is_top_seller=p.is_top_seller,
             min_price_pkr=min((v.price_pkr for v in p.variants), default=None),
             default_variant_id=p.variants[0].id if p.variants else None,
+            variants=[
+                {"id": v.id, "size_ml": v.size_ml, "price_pkr": v.price_pkr}
+                for v in p.variants
+            ],
         )
         for p in products
     ]
@@ -41,6 +45,10 @@ def top_sellers(session: SessionDep, limit: int = Query(default=5, ge=1, le=20))
             is_top_seller=p.is_top_seller,
             min_price_pkr=min((v.price_pkr for v in p.variants), default=None),
             default_variant_id=p.variants[0].id if p.variants else None,
+            variants=[
+                {"id": v.id, "size_ml": v.size_ml, "price_pkr": v.price_pkr}
+                for v in p.variants
+            ],
         )
         for p in products
     ]
@@ -72,6 +80,7 @@ def get_product(product_id: str, session: SessionDep):
         name=product.name,
         image_url=product.image_url,
         stock_quantity=product.stock_quantity,
+        is_top_seller=product.is_top_seller,
         description=product.description,
         variants=[
             {"id": v.id, "size_ml": v.size_ml, "price_pkr": v.price_pkr}
