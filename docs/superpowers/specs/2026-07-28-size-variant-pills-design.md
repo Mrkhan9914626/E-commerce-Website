@@ -120,14 +120,36 @@ const handleQuickAdd = async () => {
 };
 ```
 
-**Buy Now:**
+**Buy Now:** Unchanged from the current flow — all variants are sent to checkout so the user can adjust quantities per variant. The only change is that the selected variant (instead of `default_variant_id`) gets quantity 1.
+
 ```typescript
-const handleBuyNow = async () => {
-  // selectedVariant is already available locally — no need to fetch product detail
-  const directItems = [{ /* ... use selectedVariant */ }];
-  navigate('/checkout', { state: { directItems } });
+const handleBuyNow = async (e: React.MouseEvent) => {
+  if (!selectedVariant) return;
+  e.preventDefault();
+  e.stopPropagation();
+
+  setBuyingNow(true);
+  try {
+    // No need to fetch product detail — variants are already available locally
+    const directItems = product.variants.map((v) => ({
+      product_id: product.id,
+      size_variant_id: v.id,
+      product_name: product.name,
+      size_ml: v.size_ml,
+      unit_price_pkr: v.price_pkr,
+      quantity: v.id === selectedVariant.id ? 1 : 0,
+    }));
+
+    navigate('/checkout', {
+      state: { directItems },
+    });
+  } catch {
+    setBuyingNow(false);
+  }
 };
 ```
+
+This also removes the `api.getProduct(id)` call since variants are already in `ProductSummary`, making Buy Now faster.
 
 ### 4.2 API Type
 
@@ -160,7 +182,7 @@ Add `variants: SizeVariant[]` to the `ProductSummary` interface.
 3. The first variant is pre-selected on load with gold styling
 4. Clicking a different pill updates the selected variant and the displayed price
 5. "Add to Cart" creates a cart item with the selected variant's ID and price
-6. "Buy Now" navigates to checkout with the selected variant
+6. "Buy Now" navigates to checkout with all variants; the selected variant defaults to quantity 1, others to 0 — the user can adjust quantities on the checkout page
 7. Single-variant products show one pill with that variant's size, pre-selected — the price shows that variant's price
 8. The price shown on the card matches the selected variant's price (not min_price_pkr)
 9. No layout shift or broken styling on mobile (pills wrap naturally)
