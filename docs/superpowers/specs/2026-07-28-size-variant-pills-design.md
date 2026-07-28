@@ -76,14 +76,14 @@ Ensure `variants` relationship is eagerly loaded when building `ProductSummary` 
 
 **New state:**
 ```typescript
-const [selectedVariant, setSelectedVariant] = useState<SizeVariant | null>(
-  product.variants && product.variants.length > 0 ? product.variants[0] : null
+const [selectedVariant, setSelectedVariant] = useState<SizeVariant>(
+  product.variants[0]
 );
 ```
 
 **Render logic (pills strip):**
 ```tsx
-{product.variants && product.variants.length > 1 && (
+{product.variants && product.variants.length > 0 && (
   <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
     {product.variants.map(v => (
       <button
@@ -108,8 +108,9 @@ const [selectedVariant, setSelectedVariant] = useState<SizeVariant | null>(
 ```
 
 **Dynamic price display:**
-- If `selectedVariant` is set: `Rs. {selectedVariant.price_pkr.toLocaleString()}`
-- Fallback: `Rs. {product.min_price_pkr.toLocaleString()}` (single-variant products, edge cases)
+- Always: `Rs. {selectedVariant.price_pkr.toLocaleString()}`
+- (selectedVariant is always set since a pill is always shown and pre-selected)
+- Fallback (edge case): `Rs. {product.min_price_pkr.toLocaleString()}`
 
 **Add to Cart:**
 ```typescript
@@ -146,21 +147,21 @@ Add `variants: SizeVariant[]` to the `ProductSummary` interface.
 | Condition | Behavior |
 |---|---|
 | **Loading** | Card skeleton — unchanged from current |
-| **Single variant** | No pills. Price shows as today (`Rs. X`). |
+| **Single variant** | One pill showing the only variant size, pre-selected. Price shows that variant's price (`Rs. X`). |
 | **Multiple variants** | Pill strip renders. First pill pre-selected (gold fill). Price shows selected variant's price. |
 | **Pill clicked** | Active pill gets gold fill + white text; others become outline. Price updates instantly. |
 | **Out of stock** | Pills still shown but disabled (cursor: not-allowed, opacity reduced). "Out of Stock" overlay covers the card — unchanged from current. |
-| **Error / missing variants** | Fall back to `min_price_pkr` display with no pills. |
+| **Error / missing variants** | Fall back to `min_price_pkr` display with no pills (edge case). |
 
 ## 6. Acceptance Criteria
 
-1. Product cards on the Home page show size pills when the product has >1 variant
-2. Product cards on the Products page show size pills when the product has >1 variant
+1. Product cards on the Home page show size pills regardless of variant count
+2. Product cards on the Products page show size pills regardless of variant count
 3. The first variant is pre-selected on load with gold styling
 4. Clicking a different pill updates the selected variant and the displayed price
 5. "Add to Cart" creates a cart item with the selected variant's ID and price
 6. "Buy Now" navigates to checkout with the selected variant
-7. Single-variant products show no pills and behave identically to current
+7. Single-variant products show one pill with that variant's size, pre-selected — the price shows that variant's price
 8. The price shown on the card matches the selected variant's price (not min_price_pkr)
 9. No layout shift or broken styling on mobile (pills wrap naturally)
 10. No regressions in product detail page (unchanged)
