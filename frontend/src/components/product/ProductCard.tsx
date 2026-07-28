@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import type { ProductSummary } from '../../services/api';
+import { Link, useNavigate } from 'react-router-dom';
+import type { ProductSummary, SizeVariant } from '../../services/api';
 import { useCart } from '../../hooks/useCart';
 
 interface ProductCardProps {
@@ -8,22 +8,27 @@ interface ProductCardProps {
 }
 
 const ProductCard = ({ product }: ProductCardProps) => {
+  const navigate = useNavigate();
   const { addToCart } = useCart();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
   const [addedExiting, setAddedExiting] = useState(false);
+  const [buyingNow, setBuyingNow] = useState(false);
+  const [selectedVariant, setSelectedVariant] = useState<SizeVariant>(
+    product.variants[0]
+  );
 
   const outOfStock = product.stock_quantity === 0;
   const hasPrice = product.min_price_pkr != null;
-  const canQuickAdd = !!product.default_variant_id && !outOfStock;
+  const canQuickAdd = !!selectedVariant && !outOfStock;
 
   const handleQuickAdd = async (e: React.MouseEvent) => {
-    if (!product.default_variant_id) return;
+    if (!selectedVariant) return;
     e.preventDefault();
     e.stopPropagation();
     setAdding(true);
     try {
-      await addToCart(product.id, product.default_variant_id);
+      await addToCart(product.id, selectedVariant.id);
       setAdded(true);
       setTimeout(() => {
         setAddedExiting(true);
@@ -36,6 +41,31 @@ const ProductCard = ({ product }: ProductCardProps) => {
       console.error('Quick-add failed:', err);
     } finally {
       setAdding(false);
+    }
+  };
+
+  const handleBuyNow = async (e: React.MouseEvent) => {
+    if (!selectedVariant) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    setBuyingNow(true);
+    try {
+      // variants are already available locally — no need to fetch product detail
+      const directItems = product.variants.map((v) => ({
+        product_id: product.id,
+        size_variant_id: v.id,
+        product_name: product.name,
+        size_ml: v.size_ml,
+        unit_price_pkr: v.price_pkr,
+        quantity: v.id === selectedVariant.id ? 1 : 0,
+      }));
+
+      navigate('/checkout', {
+        state: { directItems },
+      });
+    } catch {
+      setBuyingNow(false);
     }
   };
 
@@ -88,35 +118,104 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
         {/* Quick-add overlay — hover reveal on desktop, pinned on mobile/touch */}
         {canQuickAdd && (
-          <div className="absolute inset-x-0 bottom-0 max-[1024px]:translate-y-0 translate-y-full bg-ink-raised/95 p-3 backdrop-blur-sm transition-transform duration-300 group-hover:translate-y-0">
-            <button
-              onClick={handleQuickAdd}
-              disabled={adding}
-              className="btn-secondary w-full py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
-              style={{ borderRadius: '2px' }}
-            >
-              {adding ? (
-                <span className="inline-flex items-center gap-2">
-                  <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  Adding…
-                </span>
-              ) : added ? (
-                <span className={`inline-flex items-center gap-1.5 transition-opacity duration-300 ${addedExiting ? 'opacity-0' : 'opacity-100'}`}>
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Added
-                </span>
-              ) : (
-                'Add to Cart'
-              )}
-            </button>
+          <div className="absolute inset-x-0 bottom-0 max-lg:hidden translate-y-full bg-ink-raised/95 p-3 backdrop-blur-sm transition-transform duration-300 group-hover:translate-y-0">
+            <div className="flex gap-2">
+              <button
+                onClick={handleQuickAdd}
+                disabled={adding}
+                className="btn-secondary flex-1 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
+                style={{ borderRadius: '2px' }}
+              >
+                {adding ? (
+                  <span className="inline-flex items-center gap-2">
+                    <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Adding…
+                  </span>
+                ) : added ? (
+                  <span className={`inline-flex items-center gap-1.5 transition-opacity duration-300 ${addedExiting ? 'opacity-0' : 'opacity-100'}`}>
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    Added
+                  </span>
+                ) : (
+                  'Add to Cart'
+                )}
+              </button>
+              <button
+                onClick={handleBuyNow}
+                disabled={buyingNow}
+                className="btn-primary flex-1 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
+                style={{ borderRadius: '2px' }}
+              >
+                {buyingNow ? (
+                  <span className="inline-flex items-center gap-2">
+                    <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Redirecting…
+                  </span>
+                ) : (
+                  'Buy Now'
+                )}
+              </button>
+            </div>
           </div>
         )}
       </div>
+
+      {/* Mobile quick-add buttons — below image, no overlap */}
+      {canQuickAdd && (
+        <div className="flex gap-2 p-4 pt-3 lg:hidden">
+          <button
+            onClick={handleQuickAdd}
+            disabled={adding}
+            className="btn-secondary flex-1 py-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
+            style={{ borderRadius: '2px' }}
+          >
+            {adding ? (
+              <span className="inline-flex items-center gap-2">
+                <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Adding…
+              </span>
+            ) : added ? (
+              <span className={`inline-flex items-center gap-1.5 transition-opacity duration-300 ${addedExiting ? 'opacity-0' : 'opacity-100'}`}>
+                <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                Added
+              </span>
+            ) : (
+              'Add to Cart'
+            )}
+          </button>
+          <button
+            onClick={handleBuyNow}
+            disabled={buyingNow}
+            className="btn-primary flex-1 py-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
+            style={{ borderRadius: '2px' }}
+          >
+            {buyingNow ? (
+              <span className="inline-flex items-center gap-2">
+                <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Redirecting…
+              </span>
+            ) : (
+              'Buy Now'
+            )}
+          </button>
+        </div>
+      )}
 
       {/* Info */}
       <div className="flex flex-1 flex-col justify-between p-4">
@@ -124,10 +223,34 @@ const ProductCard = ({ product }: ProductCardProps) => {
           {product.name}
         </h3>
 
-        {hasPrice && (
+        {/* Size variant pills */}
+        {product.variants && product.variants.length > 0 && (
+          <div className="mt-2 flex gap-2 overflow-x-auto" style={{ marginBottom: '8px' }}>
+            {product.variants.map((v) => (
+              <button
+                key={v.id}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSelectedVariant(v);
+                }}
+                className={`shrink-0 rounded-full border px-3.5 py-1 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${
+                  selectedVariant.id === v.id
+                    ? 'border-gold bg-gold text-cream'
+                    : 'border-ink-raised bg-ink-raised text-muted hover:border-gold-soft/50 hover:text-cream'
+                }`}
+                style={{ borderRadius: '999px' }}
+              >
+                {v.size_ml}ml
+              </button>
+            ))}
+          </div>
+        )}
+
+        {hasPrice && selectedVariant && (
           <div className="mt-2">
-            <span className="font-display text-sm font-medium text-muted tracking-display">
-              Rs. {product.min_price_pkr!.toLocaleString()}
+            <span className="font-display text-sm font-medium tracking-display text-cream">
+              Rs. {selectedVariant.price_pkr.toLocaleString()}
             </span>
             {product.default_variant_id && (
               <span className="ml-1 text-xs font-body text-muted/70">/ piece</span>
