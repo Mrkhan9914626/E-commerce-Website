@@ -20,7 +20,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
   const outOfStock = product.stock_quantity === 0;
   const hasPrice = product.min_price_pkr != null;
-  const canQuickAdd = !!selectedVariant && !outOfStock;
+  const canQuickAdd = !!product.variants?.length && !outOfStock;
 
   const handleQuickAdd = async (e: React.MouseEvent) => {
     if (!selectedVariant) return;
@@ -65,6 +65,8 @@ const ProductCard = ({ product }: ProductCardProps) => {
         state: { directItems },
       });
     } catch {
+      setBuyingNow(false);
+    } finally {
       setBuyingNow(false);
     }
   };
@@ -225,7 +227,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
         {/* Size variant pills */}
         {product.variants && product.variants.length > 0 && (
-          <div className="mt-2 flex gap-2 overflow-x-auto" style={{ marginBottom: '8px' }}>
+          <div className="mt-2 mb-2 flex gap-2 overflow-x-auto">
             {product.variants.map((v) => (
               <button
                 key={v.id}
@@ -234,12 +236,12 @@ const ProductCard = ({ product }: ProductCardProps) => {
                   e.stopPropagation();
                   setSelectedVariant(v);
                 }}
+                disabled={outOfStock}
                 className={`shrink-0 rounded-full border px-3.5 py-1 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${
                   selectedVariant.id === v.id
                     ? 'border-gold bg-gold text-cream'
                     : 'border-ink-raised bg-ink-raised text-muted hover:border-gold-soft/50 hover:text-cream'
-                }`}
-                style={{ borderRadius: '999px' }}
+                } ${outOfStock ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 {v.size_ml}ml
               </button>
@@ -247,10 +249,10 @@ const ProductCard = ({ product }: ProductCardProps) => {
           </div>
         )}
 
-        {hasPrice && selectedVariant && (
+        {hasPrice && (
           <div className="mt-2">
             <span className="font-display text-sm font-medium tracking-display text-cream">
-              Rs. {selectedVariant.price_pkr.toLocaleString()}
+              Rs. {(selectedVariant?.price_pkr ?? product.min_price_pkr)?.toLocaleString()}
             </span>
             {product.default_variant_id && (
               <span className="ml-1 text-xs font-body text-muted/70">/ piece</span>
