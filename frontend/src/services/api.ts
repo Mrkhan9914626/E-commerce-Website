@@ -80,6 +80,7 @@ export interface ProductSummary {
   is_top_seller: boolean;
   min_price_pkr: number | null;
   default_variant_id: string | null;
+  variants: SizeVariant[];
 }
 
 export interface SizeVariant {
@@ -103,14 +104,22 @@ export interface UpdateQuantityRequest {
   quantity: number;
 }
 
+export interface SizeVariantInfo {
+  id: string;
+  size_ml: number;
+  price_pkr: number;
+}
+
 export interface CartItemResponse {
   id: string;
   product_id: string;
+  size_variant_id: string;
   product_name: string;
   size_ml: number;
   unit_price_pkr: number;
   quantity: number;
   subtotal_pkr: number;
+  available_variants: SizeVariantInfo[];
 }
 
 export interface CartResponse {
