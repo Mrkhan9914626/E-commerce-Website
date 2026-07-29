@@ -4,6 +4,7 @@ import { AdminProvider } from './context/AdminContext';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import ScrollToTop from './components/layout/ScrollToTop';
+import WhatsAppButton from './components/layout/WhatsAppButton';
 import { Suspense, lazy } from 'react';
 import LoadingSpinner from './components/ui/LoadingSpinner';
 
@@ -37,6 +38,7 @@ function App() {
       <AdminProvider>
         <div className="flex min-h-screen flex-col">
           <ScrollToTop />
+          <WhatsAppButton />
           <Header />
           <main className="flex-1">
             <Suspense fallback={<LoadingSpinner />}>
