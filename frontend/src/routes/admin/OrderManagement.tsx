@@ -5,6 +5,7 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import ErrorMessage from '../../components/ui/ErrorMessage';
 import EmptyState from '../../components/ui/EmptyState';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import OrderStatusBadge from '../../components/order/OrderStatusBadge';
 import { useAdmin } from '../../hooks/useAdmin';
 import * as api from '../../services/api';
@@ -27,6 +28,8 @@ const OrderManagement = () => {
   const [error, setError] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<OrderDetail | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ id: string; name: string } | null>(null);
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -80,6 +83,25 @@ const OrderManagement = () => {
       }
     } finally {
       setUpdating(false);
+    }
+  };
+
+  const deleteOrder = async (orderId: string, _customerName: string) => {
+    setDeleting(orderId);
+    try {
+      await api.adminDeleteOrder(orderId);
+      setOrders((prev) => prev.filter((o) => o.order_id !== orderId));
+      if (selectedOrder?.order_id === orderId) {
+        setSelectedOrder(null);
+      }
+    } catch (err) {
+      if (err instanceof api.ApiError) {
+        alert(err.message);
+      } else {
+        alert('Failed to delete order');
+      }
+    } finally {
+      setDeleting(null);
     }
   };
 
@@ -171,6 +193,16 @@ const OrderManagement = () => {
             <span>Total</span>
             <span>Rs. {selectedOrder.total_pkr.toLocaleString()}</span>
           </div>
+
+          <div className="mt-6 flex justify-end border-t border-gold-soft/20 pt-4">
+            <button
+              onClick={() => setConfirmDelete({ id: selectedOrder.order_id, name: selectedOrder.customer_name })}
+              disabled={deleting === selectedOrder.order_id}
+              className="rounded-sm border border-red-800/50 bg-red-900/10 px-4 py-2 text-xs font-body font-medium uppercase tracking-wider text-red-400 transition-colors hover:bg-red-900/20 hover:text-red-300 disabled:opacity-40"
+            >
+              Delete Order
+            </button>
+          </div>
         </div>
       )}
 
@@ -228,6 +260,24 @@ const OrderManagement = () => {
           </table>
         </div>
       )}
+
+      {/* Delete confirmation dialog */}
+      <ConfirmDialog
+        open={!!confirmDelete}
+        title="Delete Order"
+        message={`Are you sure you want to delete the order for ${confirmDelete?.name}? This action cannot be undone.`}
+        confirmLabel="Yes, Delete Order"
+        cancelLabel="Cancel"
+        variant="danger"
+        loading={!!deleting}
+        onConfirm={() => {
+          if (confirmDelete) {
+            deleteOrder(confirmDelete.id, confirmDelete.name);
+            setConfirmDelete(null);
+          }
+        }}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </AdminLayout>
   );
 };
