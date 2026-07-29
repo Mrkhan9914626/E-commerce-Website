@@ -231,6 +231,10 @@
     animation: none;
     opacity: 1;
   }
+  .whatsapp-pulse::before {
+    animation: none;
+    display: none;
+  }
 }
 
 /* ─── Gold focus ring utility (for non-input elements) ── */
