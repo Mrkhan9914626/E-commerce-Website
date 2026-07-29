@@ -23,6 +23,7 @@ def admin_list_messages(
             id=m.id,
             name=m.name,
             email=m.email,
+            phone=m.phone,
             subject=m.subject,
             created_at=m.created_at,
         )
@@ -58,6 +59,7 @@ def admin_get_message(
         id=msg.id,
         name=msg.name,
         email=msg.email,
+        phone=msg.phone,
         subject=msg.subject,
         message=msg.message,
         created_at=msg.created_at,

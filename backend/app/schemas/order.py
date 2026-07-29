@@ -3,11 +3,21 @@ from typing import Optional
 from datetime import datetime
 
 
+class DirectOrderItem(BaseModel):
+    product_id: str
+    size_variant_id: str
+    product_name: str
+    size_ml: int
+    unit_price_pkr: float
+    quantity: int = 1
+
+
 class PlaceOrderRequest(BaseModel):
     customer_name: str
     customer_email: str
     customer_phone: str
     delivery_address: str
+    direct_items: Optional[list[DirectOrderItem]] = None
 
 
 class OrderLineItem(BaseModel):
@@ -22,6 +32,10 @@ class OrderConfirmation(BaseModel):
     order_id: str
     status: str
     total_pkr: float
+    customer_name: str
+    customer_email: str
+    delivery_address: str
+    payment_method: str = "Cash on Delivery"
     line_items: list[OrderLineItem] = []
 
 

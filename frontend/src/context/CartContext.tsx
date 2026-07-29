@@ -4,11 +4,13 @@ import * as api from '../services/api';
 interface CartItem {
   id: string;
   product_id: string;
+  size_variant_id: string;
   product_name: string;
   size_ml: number;
   unit_price_pkr: number;
   quantity: number;
   subtotal_pkr: number;
+  available_variants: api.SizeVariantInfo[];
 }
 
 interface CartContextType {
@@ -20,7 +22,7 @@ interface CartContextType {
   addToCart: (productId: string, sizeVariantId: string, quantity?: number) => Promise<void>;
   updateQuantity: (itemId: string, quantity: number) => Promise<void>;
   removeItem: (itemId: string) => Promise<void>;
-  clearCart: () => void;
+  clearCart: () => Promise<void>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -96,7 +98,12 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  const clearCart = useCallback(() => {
+  const clearCart = useCallback(async () => {
+    try {
+      await api.clearCart();
+    } catch {
+      // Silently clear local state even if API call fails
+    }
     setItems([]);
     setTotalPkr(0);
   }, []);

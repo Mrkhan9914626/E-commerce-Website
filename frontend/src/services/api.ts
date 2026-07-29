@@ -148,6 +148,10 @@ export interface OrderConfirmation {
   order_id: string;
   status: string;
   total_pkr: number;
+  customer_name: string;
+  customer_email: string;
+  delivery_address: string;
+  payment_method: string;
   line_items: OrderLineItem[];
 }
 

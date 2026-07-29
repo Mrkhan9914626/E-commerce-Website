@@ -40,6 +40,9 @@ class Product(SQLModel, table=True):
     # Relationships
     variants: list[SizeVariant] = Relationship(
         back_populates="product",
-        sa_relationship_kwargs={"cascade": "all, delete-orphan"},
+        sa_relationship_kwargs={
+            "cascade": "all, delete-orphan",
+            "order_by": "SizeVariant.size_ml",
+        },
     )
     order_line_items: list["OrderLineItem"] = Relationship(back_populates="product_ref")

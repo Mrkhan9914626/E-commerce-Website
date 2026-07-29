@@ -41,7 +41,12 @@ def create_order(
             raise ValueError(f"Product not found: {item['product_id']}")
 
         if product.stock_quantity < item["quantity"]:
-            raise ValueError(f"Insufficient stock for {product.name}")
+            raise ValueError(
+                f"Insufficient stock for {product.name}. "
+                f"Available: {product.stock_quantity}, "
+                f"you ordered: {item['quantity']}. "
+                f"Please reduce the quantity and try again."
+            )
 
         # Decrement stock
         product.stock_quantity -= item["quantity"]

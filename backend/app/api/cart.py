@@ -4,8 +4,10 @@ from app.db import SessionDep
 from app.schemas.cart import (
     AddToCartRequest,
     UpdateQuantityRequest,
+    SizeVariantInfo,
     CartResponse,
     CartItemResponse,
+    MessageResponse,
 )
 from app.schemas.error import ErrorResponse
 from app.services import cart_service
@@ -39,18 +41,32 @@ def _set_cart_cookie(response: Response, cart_data: dict):
     )
 
 
-def _build_cart_response(cart_data: dict) -> CartResponse:
+def _build_cart_response(cart_data: dict, session=None) -> CartResponse:
+    items = []
+    for item in cart_data.get("items", []):
+        cart_item = CartItemResponse(**item)
+
+        # Enrich with available variants if session is provided
+        if session:
+            product = session.get(Product, item.get("product_id"))
+            if product:
+                cart_item.available_variants = [
+                    SizeVariantInfo(id=v.id, size_ml=v.size_ml, price_pkr=v.price_pkr)
+                    for v in product.variants
+                ]
+        items.append(cart_item)
+
     return CartResponse(
-        items=[CartItemResponse(**item) for item in cart_data.get("items", [])],
+        items=items,
         total_pkr=cart_data.get("total_pkr", 0),
     )
 
 
 @router.get("/api/cart", response_model=CartResponse)
-def get_cart(request: Request):
+def get_cart(request: Request, session: SessionDep):
     """Get current session cart from encrypted cookie."""
     cart_data = _get_cart_from_cookie(request)
-    return _build_cart_response(cart_data)
+    return _build_cart_response(cart_data, session)
 
 
 @router.post(
@@ -93,18 +109,7 @@ def add_to_cart(
             },
         )
 
-    # Check stock
-    if product.stock_quantity < cart_item.quantity:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "error": {
-                    "code": "OUT_OF_STOCK",
-                    "message": f"Insufficient stock for {product.name}. Available: {product.stock_quantity}, requested: {cart_item.quantity}",
-                }
-            },
-        )
-
+    # Load current cart to compute cumulative quantity
     cart_data = _get_cart_from_cookie(request)
     items = cart_data["items"]
 
@@ -118,6 +123,26 @@ def add_to_cart(
         ),
         None,
     )
+    existing_quantity = existing_item["quantity"] if existing_item else 0
+    cumulative_requested = existing_quantity + cart_item.quantity
+
+    # Check stock against cumulative cart quantity
+    if product.stock_quantity < cumulative_requested:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "error": {
+                    "code": "OUT_OF_STOCK",
+                    "message": (
+                        f"Insufficient stock for {product.name}. "
+                        f"Available: {product.stock_quantity}, "
+                        f"in your cart: {existing_quantity}, "
+                        f"requested total: {cumulative_requested}. "
+                        f"Please reduce the quantity in your cart and try again."
+                    ),
+                }
+            },
+        )
 
     if existing_item:
         existing_item["quantity"] += cart_item.quantity
@@ -139,7 +164,7 @@ def add_to_cart(
     cart_data["total_pkr"] = cart_service.calculate_total(items)
     _set_cart_cookie(response, cart_data)
 
-    return _build_cart_response(cart_data)
+    return _build_cart_response(cart_data, session)
 
 
 @router.patch(
@@ -154,6 +179,7 @@ def update_cart_item_quantity(
     response: Response,
     item_id: str,
     update: UpdateQuantityRequest,
+    session: SessionDep,
 ):
     """Update the quantity of a specific cart item."""
     cart_data = _get_cart_from_cookie(request)
@@ -176,7 +202,18 @@ def update_cart_item_quantity(
     cart_data["total_pkr"] = cart_service.calculate_total(items)
     _set_cart_cookie(response, cart_data)
 
-    return _build_cart_response(cart_data)
+    return _build_cart_response(cart_data, session)
+
+
+@router.delete(
+    "/api/cart",
+    response_model=MessageResponse,
+)
+def clear_cart(request: Request, response: Response):
+    """Clear all items from the cart."""
+    cart_data = cart_service.create_empty_cart()
+    _set_cart_cookie(response, cart_data)
+    return MessageResponse(message="Cart cleared")
 
 
 @router.delete(
@@ -190,6 +227,7 @@ def remove_cart_item(
     request: Request,
     response: Response,
     item_id: str,
+    session: SessionDep,
 ):
     """Remove an item from the cart."""
     cart_data = _get_cart_from_cookie(request)
@@ -211,4 +249,4 @@ def remove_cart_item(
     cart_data["total_pkr"] = cart_service.calculate_total(cart_data["items"])
     _set_cart_cookie(response, cart_data)
 
-    return _build_cart_response(cart_data)
+    return _build_cart_response(cart_data, session)

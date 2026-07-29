@@ -156,3 +156,33 @@ def admin_update_order_status(
             for li in order.line_items
         ],
     )
+
+
+@router.delete(
+    "/api/admin/orders/{order_id}",
+    status_code=status.HTTP_200_OK,
+    responses={
+        404: {"model": ErrorResponse, "description": "Order not found"},
+    },
+)
+def admin_delete_order(
+    order_id: str,
+    session: SessionDep,
+    admin: AdminDep,
+):
+    """Delete an order and its line items permanently."""
+    order = _get_order_by_id(session, order_id)
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "error": {
+                    "code": "RESOURCE_NOT_FOUND",
+                    "message": f"Order with id={order_id} not found",
+                }
+            },
+        )
+
+    session.delete(order)
+    session.commit()
+    return {"message": f"Order {order.order_id_display} deleted successfully"}

@@ -19,6 +19,7 @@ def submit_contact_form(
     msg = contact_service.create_contact_message(
         session=session,
         name=form_data.name,
+        phone=form_data.phone,
         email=form_data.email,
         subject=form_data.subject,
         message=form_data.message,
@@ -26,6 +27,7 @@ def submit_contact_form(
     return ContactMessageResponse(
         id=msg.id,
         name=msg.name,
+        phone=msg.phone,
         email=msg.email,
         subject=msg.subject,
         message=msg.message,

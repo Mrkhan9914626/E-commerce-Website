@@ -17,6 +17,7 @@ const ProductDetail = () => {
   const [selectedVariant, setSelectedVariant] = useState<SizeVariant | null>(null);
   const [addingToCart, setAddingToCart] = useState(false);
   const [addSuccess, setAddSuccess] = useState(false);
+  const [addToCartError, setAddToCartError] = useState<string | null>(null);
 
   const fetchProduct = useCallback(async () => {
     if (!id) return;
@@ -45,12 +46,17 @@ const ProductDetail = () => {
     if (!product || !selectedVariant) return;
     setAddingToCart(true);
     setAddSuccess(false);
+    setAddToCartError(null);
     try {
       await addToCart(product.id, selectedVariant.id);
       setAddSuccess(true);
       setTimeout(() => setAddSuccess(false), 2000);
-    } catch {
-      // Error is handled by context
+    } catch (err) {
+      if (err instanceof api.ApiError) {
+        setAddToCartError(err.message);
+      } else {
+        setAddToCartError('Failed to add item to cart. Please try again.');
+      }
     } finally {
       setAddingToCart(false);
     }
@@ -147,6 +153,12 @@ const ProductDetail = () => {
           {addSuccess && (
             <p className="mt-3 text-sm text-gold">
               ✓ Added to your cart! <Link to="/cart" className="underline hover:text-gold-300">View Cart</Link>
+            </p>
+          )}
+
+          {addToCartError && (
+            <p className="mt-3 text-sm text-red-400">
+              {addToCartError}
             </p>
           )}
         </div>

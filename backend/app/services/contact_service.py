@@ -5,12 +5,14 @@ from app.models.contact import ContactMessage
 def create_contact_message(
     session: Session,
     name: str,
-    email: str,
-    subject: str,
     message: str,
+    phone: str | None = None,
+    email: str | None = None,
+    subject: str | None = None,
 ) -> ContactMessage:
     contact_msg = ContactMessage(
         name=name,
+        phone=phone,
         email=email,
         subject=subject,
         message=message,

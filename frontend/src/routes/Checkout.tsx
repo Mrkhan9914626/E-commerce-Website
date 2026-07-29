@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import { useCart } from '../hooks/useCart';
 import * as api from '../services/api';
+import type { DirectItem } from '../services/api';
 
 interface FormData {
   customer_name: string;
@@ -19,9 +20,49 @@ interface FormErrors {
   delivery_address?: string;
 }
 
+type CheckoutItem = {
+  id: string;
+  product_id: string;
+  size_variant_id: string;
+  product_name: string;
+  size_ml: number;
+  unit_price_pkr: number;
+  quantity: number;
+  subtotal_pkr: number;
+};
+
 const Checkout = () => {
   const navigate = useNavigate();
-  const { items, totalPkr } = useCart();
+  const location = useLocation();
+  const { items, totalPkr, updateQuantity } = useCart();
+
+  const directItems = (location.state as { directItems?: DirectItem[] } | null)?.directItems;
+
+  // Build local checkout items either from direct buy or cart
+  const [checkoutItems, setCheckoutItems] = useState<CheckoutItem[]>(() => {
+    if (directItems && directItems.length > 0) {
+      return directItems.map((item) => ({
+        id: crypto.randomUUID(),
+        product_id: item.product_id,
+        size_variant_id: item.size_variant_id,
+        product_name: item.product_name,
+        size_ml: item.size_ml,
+        unit_price_pkr: item.unit_price_pkr,
+        quantity: item.quantity,
+        subtotal_pkr: item.unit_price_pkr * item.quantity,
+      }));
+    }
+    return [];
+  });
+
+  const isDirectBuy = !!(directItems && directItems.length > 0);
+
+  // For cart-based checkout, use the cart context
+  const displayItems = isDirectBuy ? checkoutItems : items;
+  const displayTotal = isDirectBuy
+    ? checkoutItems.reduce((sum, item) => sum + item.subtotal_pkr, 0)
+    : totalPkr;
+
   const [formData, setFormData] = useState<FormData>({
     customer_name: '',
     customer_email: '',
@@ -31,6 +72,7 @@ const Checkout = () => {
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [updatingItem, setUpdatingItem] = useState<string | null>(null);
 
   const validate = (): boolean => {
     const newErrors: FormErrors = {};
@@ -70,6 +112,37 @@ const Checkout = () => {
     }
   };
 
+  const handleQuantityChange = async (itemId: string, newQty: number) => {
+    if (isDirectBuy) {
+      // Direct buy: allow zero so customers can skip unwanted variants
+      if (newQty < 0) return;
+      setUpdatingItem(itemId);
+      setCheckoutItems((prev) =>
+        prev.map((item) =>
+          item.id === itemId
+            ? {
+                ...item,
+                quantity: newQty,
+                subtotal_pkr: item.unit_price_pkr * newQty,
+              }
+            : item,
+        ),
+      );
+      setUpdatingItem(null);
+    } else {
+      if (newQty < 1) return;
+      // Use cart context for cart-based checkout
+      setUpdatingItem(itemId);
+      try {
+        await updateQuantity(itemId, newQty);
+      } catch {
+        // Error is handled by context
+      } finally {
+        setUpdatingItem(null);
+      }
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
@@ -78,7 +151,27 @@ const Checkout = () => {
     setSubmitError(null);
 
     try {
-      const result = await api.placeOrder(formData);
+      const orderPayload: api.PlaceOrderRequest = {
+        customer_name: formData.customer_name,
+        customer_email: formData.customer_email,
+        customer_phone: formData.customer_phone,
+        delivery_address: formData.delivery_address,
+      };
+
+      if (isDirectBuy) {
+        orderPayload.direct_items = checkoutItems
+          .filter((item) => item.quantity > 0)
+          .map((item) => ({
+          product_id: item.product_id,
+          size_variant_id: item.size_variant_id,
+          product_name: item.product_name,
+          size_ml: item.size_ml,
+          unit_price_pkr: item.unit_price_pkr,
+          quantity: item.quantity,
+        }));
+      }
+
+      const result = await api.placeOrder(orderPayload);
       navigate('/order-confirmation', { state: { order: result } });
     } catch (err) {
       if (err instanceof api.ApiError) {
@@ -91,7 +184,7 @@ const Checkout = () => {
     }
   };
 
-  if (items.length === 0) {
+  if (displayItems.length === 0) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12 text-center">
         <h1 className="mb-4 font-display text-display-2 font-semibold text-cream">Checkout</h1>
@@ -104,7 +197,9 @@ const Checkout = () => {
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="mb-10">
-        <Link to="/cart" className="text-xs font-body font-medium uppercase tracking-wider text-muted hover:text-gold transition-colors">← Back to Cart</Link>
+        {!isDirectBuy && (
+          <Link to="/cart" className="text-xs font-body font-medium uppercase tracking-wider text-muted hover:text-gold transition-colors">← Back to Cart</Link>
+        )}
         <h1 className="mt-3 font-display text-display-2 font-semibold text-cream">Checkout</h1>
       </div>
 
@@ -171,15 +266,44 @@ const Checkout = () => {
               Order Summary
             </h2>
 
-            <div className="mb-5 space-y-3 font-body text-sm">
-              {items.map((item) => (
-                <div key={item.id} className="flex justify-between">
-                  <span className="text-muted max-w-[60%] truncate">
-                    {item.product_name} ({item.size_ml}ml) × {item.quantity}
-                  </span>
-                  <span className="text-cream font-medium">
-                    Rs. {item.subtotal_pkr.toLocaleString()}
-                  </span>
+            <div className="mb-5 space-y-4 font-body text-sm">
+              {displayItems.map((item) => (
+                <div key={item.id}>
+                  <div className="flex items-start justify-between">
+                    <span className="text-muted max-w-[55%] truncate leading-relaxed">
+                      {item.product_name} ({item.size_ml}ml)
+                    </span>
+                    <span className="text-cream font-medium">
+                      Rs. {item.subtotal_pkr.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <button
+                      onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
+                      disabled={updatingItem === item.id || (isDirectBuy ? item.quantity <= 0 : item.quantity <= 1)}
+                      className="flex h-7 w-7 items-center justify-center border border-gold-soft/30 text-muted transition-colors hover:border-gold-soft hover:text-gold disabled:opacity-30"
+                      style={{ borderRadius: '2px' }}
+                      aria-label="Decrease quantity"
+                    >
+                      −
+                    </button>
+                    <span className="flex h-7 min-w-[1.5rem] items-center justify-center text-sm font-body text-cream">
+                      {updatingItem === item.id ? (
+                        <span className="inline-block h-3 w-3 animate-spin rounded-full border border-gold border-r-transparent" />
+                      ) : (
+                        item.quantity
+                      )}
+                    </span>
+                    <button
+                      onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
+                      disabled={updatingItem === item.id}
+                      className="flex h-7 w-7 items-center justify-center border border-gold-soft/30 text-muted transition-colors hover:border-gold-soft hover:text-gold"
+                      style={{ borderRadius: '2px' }}
+                      aria-label="Increase quantity"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -191,7 +315,7 @@ const Checkout = () => {
               </div>
               <div className="flex justify-between text-lg font-display font-semibold text-cream">
                 <span>Total</span>
-                <span>Rs. {totalPkr.toLocaleString()}</span>
+                <span>Rs. {displayTotal.toLocaleString()}</span>
               </div>
             </div>
 

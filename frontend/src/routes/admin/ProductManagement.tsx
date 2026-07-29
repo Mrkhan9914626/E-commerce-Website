@@ -5,6 +5,7 @@ import Button from '../../components/ui/Button';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import ErrorMessage from '../../components/ui/ErrorMessage';
 import EmptyState from '../../components/ui/EmptyState';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useAdmin } from '../../hooks/useAdmin';
 import * as api from '../../services/api';
 import type { ProductDetail } from '../../services/api';
@@ -16,6 +17,7 @@ const ProductManagement = () => {
   const [error, setError] = useState<string | null>(null);
   const [editingProduct, setEditingProduct] = useState<ProductDetail | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{ id: string; name: string } | null>(null);
 
   // Form state
   const [formName, setFormName] = useState('');
@@ -78,10 +80,13 @@ const ProductManagement = () => {
   };
 
   const handleDelete = async (productId: string) => {
-    if (!window.confirm('Are you sure you want to delete this product?')) return;
     try {
       await api.adminDeleteProduct(productId);
       setProducts((prev) => prev.filter((p) => p.id !== productId));
+      if (editingProduct?.id === productId) {
+        setEditingProduct(null);
+        setShowForm(false);
+      }
     } catch (err) {
       if (err instanceof api.ApiError) {
         alert(err.message);
@@ -302,6 +307,15 @@ const ProductManagement = () => {
               >
                 Cancel
               </button>
+              {editingProduct && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete({ id: editingProduct.id, name: editingProduct.name })}
+                  className="ml-auto rounded-sm border border-red-800/50 bg-red-900/10 px-4 py-2 text-xs font-body font-medium uppercase tracking-wider text-red-400 transition-colors hover:bg-red-900/20 hover:text-red-300"
+                >
+                  Delete Product
+                </button>
+              )}
             </div>
           </form>
         </div>
@@ -350,20 +364,12 @@ const ProductManagement = () => {
                     {product.variants.map((v) => `${v.size_ml}ml`).join(', ')}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex gap-3">
-                      <button
-                        onClick={() => openEditForm(product)}
-                        className="text-xs font-body font-medium uppercase tracking-wider text-gold hover:text-gold-300 transition-colors"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(product.id)}
-                        className="text-xs font-body font-medium uppercase tracking-wider text-red-400 hover:text-red-300 transition-colors"
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => openEditForm(product)}
+                      className="text-xs font-body font-medium uppercase tracking-wider text-gold hover:text-gold-300 transition-colors"
+                    >
+                      Edit
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -371,6 +377,24 @@ const ProductManagement = () => {
           </table>
         </div>
       )}
+
+      {/* Delete confirmation dialog */}
+      <ConfirmDialog
+        open={!!confirmDelete}
+        title="Delete Product"
+        message={`Are you sure you want to delete "${confirmDelete?.name}"? This action cannot be undone.`}
+        confirmLabel="Yes, Delete Product"
+        cancelLabel="Cancel"
+        variant="danger"
+        loading={false}
+        onConfirm={() => {
+          if (confirmDelete) {
+            handleDelete(confirmDelete.id);
+            setConfirmDelete(null);
+          }
+        }}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </AdminLayout>
   );
 };

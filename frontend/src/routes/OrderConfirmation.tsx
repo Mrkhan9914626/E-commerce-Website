@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation, Link, Navigate } from 'react-router-dom';
 
 import OrderStatusBadge from '../components/order/OrderStatusBadge';
@@ -9,6 +9,8 @@ const OrderConfirmation = () => {
   const location = useLocation();
   const { clearCart } = useCart();
   const order = (location.state as { order?: OrderConfirmationType })?.order;
+
+  const [copied, setCopied] = useState(false);
 
   // Clear cart on mount if we have an order
   useEffect(() => {
@@ -22,39 +24,126 @@ const OrderConfirmation = () => {
     return <Navigate to="/" replace />;
   }
 
+  const handleCopyId = async () => {
+    try {
+      await navigator.clipboard.writeText(order.order_id);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API not available — fallback
+      const textArea = document.createElement('textarea');
+      textArea.value = order.order_id;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6 lg:px-8">
       {/* Success Header */}
-      <div className="mb-10 text-center">
-        <div className="mb-5 inline-flex items-center justify-center w-16 h-16 border border-gold-soft/30" style={{ borderRadius: '50%' }}>
-          <span className="text-gold text-3xl">◆</span>
+      <div className="mb-12 text-center">
+        <div className="mb-6 inline-flex items-center justify-center w-20 h-20 border border-gold-soft/30 bg-gradient-to-br from-gold/5 to-transparent" style={{ borderRadius: '50%' }}>
+          <svg className="h-8 w-8 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+          </svg>
         </div>
-        <h1 className="mb-2 font-display text-display-2 font-semibold text-cream">
-          Order Confirmed
+        <h1 className="font-display text-display-2 font-semibold text-cream">
+          Thank you, {order.customer_name}
         </h1>
-        <p className="text-muted font-body font-light">
-          Thank you for your order. We'll process it shortly.
+        <p className="mt-3 text-lg font-body font-light text-muted">
+          Your order is confirmed. You will receive an email at{' '}
+          <span className="text-gold">{order.customer_email}</span> shortly.
         </p>
       </div>
 
       {/* Order Details Card */}
       <div className="mb-8 border border-gold-soft/20 bg-ink-raised p-6 sm:p-8" style={{ borderRadius: '3px' }}>
-        <div className="mb-6 flex items-center justify-between border-b border-gold-soft/20 pb-5">
-          <div>
-            <p className="text-xs font-body font-medium uppercase tracking-wider text-muted mb-1">Order ID</p>
-            <p className="font-mono text-lg font-semibold text-gold tracking-wider">{order.order_id}</p>
+        {/* Order ID + Status */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-gold-soft/20 pb-5">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-body font-medium uppercase tracking-wider text-muted mb-1">
+              Order ID
+            </p>
+            <div className="flex items-center gap-3">
+              <p className="font-mono text-lg font-semibold text-gold tracking-wider truncate">
+                {order.order_id}
+              </p>
+              <button
+                onClick={handleCopyId}
+                className="inline-flex shrink-0 items-center gap-1.5 border border-gold-soft/30 px-3 py-1.5 text-xs font-body font-medium text-gold transition-all hover:bg-gold/10 hover:border-gold-soft"
+                style={{ borderRadius: '2px' }}
+                title="Copy Order ID"
+              >
+                {copied ? (
+                  <>
+                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                    </svg>
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+                    </svg>
+                    Copy
+                  </>
+                )}
+              </button>
+            </div>
           </div>
           <OrderStatusBadge status={order.status} />
         </div>
 
+        {/* Shipping & Payment Info */}
+        <div className="mb-6 grid gap-6 sm:grid-cols-2">
+          {/* Shipping Address */}
+          <div>
+            <p className="mb-2 text-xs font-body font-medium uppercase tracking-wider text-muted">
+              Shipping Address
+            </p>
+            <div className="rounded border border-gold-soft/10 bg-ink-dark p-3" style={{ borderRadius: '2px' }}>
+              <p className="font-body text-sm text-cream leading-relaxed whitespace-pre-line">
+                {order.delivery_address}
+              </p>
+            </div>
+          </div>
+
+          {/* Payment Method */}
+          <div>
+            <p className="mb-2 text-xs font-body font-medium uppercase tracking-wider text-muted">
+              Payment Method
+            </p>
+            <div className="flex items-center gap-3 rounded border border-gold-soft/10 bg-ink-dark p-3" style={{ borderRadius: '2px' }}>
+              <div className="flex h-9 w-9 items-center justify-center border border-gold-soft/20 bg-ink-raised" style={{ borderRadius: '2px' }}>
+                <svg className="h-4 w-4 text-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
+                </svg>
+              </div>
+              <div>
+                <p className="font-body text-sm font-medium text-cream">
+                  {order.payment_method || 'Cash on Delivery'}
+                </p>
+                <p className="font-body text-xs text-muted">Pay when you receive</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Line Items */}
         <div className="mb-6">
-          <h3 className="mb-3 text-xs font-body font-medium uppercase tracking-wider text-muted">Items Ordered</h3>
+          <h3 className="mb-3 text-xs font-body font-medium uppercase tracking-wider text-muted">
+            Items Ordered
+          </h3>
           <div className="space-y-3">
             {order.line_items.map((item, index) => (
               <div key={index} className="flex justify-between text-sm font-body">
                 <span className="text-cream">
-                  {item.product_name} ({item.size_ml}ml) × {item.quantity}
+                  {item.product_name} ({item.size_ml}ml) &times; {item.quantity}
                 </span>
                 <span className="font-medium text-cream">
                   Rs. {item.subtotal_pkr.toLocaleString()}
@@ -76,16 +165,20 @@ const OrderConfirmation = () => {
       {/* Important Note */}
       <div className="mb-10 border border-gold-soft/20 bg-ink-raised p-5 text-sm" style={{ borderRadius: '3px' }}>
         <p className="text-muted font-body font-light">
-          <span className="text-gold font-medium">◆ Important:</span> Please save your Order ID —{' '}
-          <strong className="text-cream font-mono">{order.order_id}</strong> — to check your order status
-          later. We'll contact you via the provided phone/email for delivery confirmation.
+          <span className="text-gold font-medium">&#9670; Important:</span> Please save your Order ID{' '}
+          <strong className="text-cream font-mono">{order.order_id}</strong> to check your order status
+          later. You can also use the Track Order button below.
         </p>
       </div>
 
       {/* Actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-        <Link to="/" className="btn-primary py-3 px-8 text-sm text-center">Back to Home</Link>
-        <Link to="/order-lookup" className="btn-secondary py-3 px-8 text-sm text-center">Track Order</Link>
+        <Link to="/" className="btn-primary py-3 px-8 text-sm text-center">
+          Back to Home
+        </Link>
+        <Link to="/order-lookup" className="btn-secondary py-3 px-8 text-sm text-center">
+          Track Order
+        </Link>
       </div>
     </div>
   );

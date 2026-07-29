@@ -8,8 +8,9 @@ import { ApiError } from '../../services/api';
 interface MessageSummary {
   id: string;
   name: string;
-  email: string;
-  subject: string;
+  email?: string;
+  phone?: string;
+  subject?: string;
   created_at: string;
 }
 
@@ -124,8 +125,10 @@ const ContactMessages = () => {
                       <span className="text-sm font-medium text-cream font-body">{msg.name}</span>
                       <span className="text-xs text-muted font-body">{formatDate(msg.created_at)}</span>
                     </div>
-                    <p className="text-xs text-muted font-body mb-1">{msg.email}</p>
-                    <p className="text-sm text-gold font-body truncate">{msg.subject}</p>
+                    <p className="text-xs text-muted font-body mb-1">
+                      {msg.phone ? msg.phone : msg.email ? msg.email : 'No contact info'}
+                    </p>
+                    <p className="text-sm text-gold font-body truncate">{msg.subject || '(No subject)'}</p>
                   </button>
                 ))}
               </div>
@@ -153,14 +156,24 @@ const ContactMessages = () => {
                     <span className="text-xs uppercase tracking-wider text-muted font-body">From</span>
                     <p className="text-cream font-body">{selectedMsg.name}</p>
                   </div>
-                  <div>
-                    <span className="text-xs uppercase tracking-wider text-muted font-body">Email</span>
-                    <p className="text-cream font-body">{selectedMsg.email}</p>
-                  </div>
-                  <div>
-                    <span className="text-xs uppercase tracking-wider text-muted font-body">Subject</span>
-                    <p className="text-gold font-body">{selectedMsg.subject}</p>
-                  </div>
+                  {selectedMsg.phone && (
+                    <div>
+                      <span className="text-xs uppercase tracking-wider text-muted font-body">Phone</span>
+                      <p className="text-cream font-body">{selectedMsg.phone}</p>
+                    </div>
+                  )}
+                  {selectedMsg.email && (
+                    <div>
+                      <span className="text-xs uppercase tracking-wider text-muted font-body">Email</span>
+                      <p className="text-cream font-body">{selectedMsg.email}</p>
+                    </div>
+                  )}
+                  {selectedMsg.subject && (
+                    <div>
+                      <span className="text-xs uppercase tracking-wider text-muted font-body">Subject</span>
+                      <p className="text-gold font-body">{selectedMsg.subject}</p>
+                    </div>
+                  )}
                   <div>
                     <span className="text-xs uppercase tracking-wider text-muted font-body">Date</span>
                     <p className="text-cream font-body">{formatDate(selectedMsg.created_at)}</p>

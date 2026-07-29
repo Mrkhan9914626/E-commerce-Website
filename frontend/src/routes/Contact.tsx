@@ -6,6 +6,7 @@ import { ApiError } from '../services/api';
 
 interface FormErrors {
   name?: string;
+  phone?: string;
   email?: string;
   subject?: string;
   message?: string;
@@ -14,6 +15,7 @@ interface FormErrors {
 const Contact = () => {
   const [formData, setFormData] = useState({
     name: '',
+    phone: '',
     email: '',
     subject: '',
     message: '',
@@ -30,14 +32,33 @@ const Contact = () => {
       newErrors.name = 'Name is required';
     }
 
-    if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+    const phoneEntered = formData.phone.trim().length > 0;
+    const emailEntered = formData.email.trim().length > 0;
+
+    if (!phoneEntered && !emailEntered) {
+      newErrors.phone = 'Phone or email is required';
+      newErrors.email = 'Phone or email is required';
     }
 
-    if (!formData.subject.trim()) {
-      newErrors.subject = 'Subject is required';
+    if (phoneEntered) {
+      const raw = formData.phone.trim();
+      const digitsOnly = raw.replace(/\D/g, '');
+
+      if (raw.startsWith('+92')) {
+        if (digitsOnly.length !== 12) {
+          newErrors.phone = 'Phone with +92 must be exactly 12 digits (e.g. +92 314 1945900)';
+        }
+      } else if (/^03/.test(digitsOnly)) {
+        if (digitsOnly.length !== 11) {
+          newErrors.phone = 'Phone starting with 03 must be exactly 11 digits (e.g. 0314 1945900)';
+        }
+      } else {
+        newErrors.phone = 'Please enter a valid Pakistani number starting with 03 or +92';
+      }
+    }
+
+    if (emailEntered && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      newErrors.email = 'Please enter a valid email address';
     }
 
     if (!formData.message.trim()) {
@@ -67,7 +88,7 @@ const Contact = () => {
     try {
       await api.submitContactForm(formData);
       setSuccess(true);
-      setFormData({ name: '', email: '', subject: '', message: '' });
+      setFormData({ name: '', phone: '', email: '', subject: '', message: '' });
     } catch (err) {
       if (err instanceof ApiError) {
         setSubmitError(err.message);
@@ -129,6 +150,16 @@ const Contact = () => {
             />
 
             <Input
+              label="Phone Number"
+              name="phone"
+              type="tel"
+              value={formData.phone}
+              onChange={(e) => handleChange('phone', e.target.value)}
+              error={errors.phone}
+              placeholder="+92 3XX XXXXXXX"
+            />
+
+            <Input
               label="Email"
               name="email"
               type="email"
@@ -136,8 +167,11 @@ const Contact = () => {
               onChange={(e) => handleChange('email', e.target.value)}
               error={errors.email}
               placeholder="your@email.com"
-              required
             />
+
+            <p className="-mt-2 text-xs text-muted font-body">
+              Provide at least a phone number or email so we can reach you back.
+            </p>
 
             <Input
               label="Subject"
@@ -146,7 +180,6 @@ const Contact = () => {
               onChange={(e) => handleChange('subject', e.target.value)}
               error={errors.subject}
               placeholder="How can we help?"
-              required
             />
 
             <div>
@@ -184,7 +217,7 @@ const Contact = () => {
               </span>
               <div>
                 <h3 className="mb-1 font-body text-sm font-medium text-cream">Address</h3>
-                <p className="text-sm text-muted font-body">Lahore, Pakistan</p>
+                <p className="text-sm text-muted font-body">Charsadda, Pakistan</p>
               </div>
             </div>
 
@@ -194,7 +227,7 @@ const Contact = () => {
               </span>
               <div>
                 <h3 className="mb-1 font-body text-sm font-medium text-cream">Phone</h3>
-                <p className="text-sm text-muted font-body">+92 300 1234567</p>
+                <p className="text-sm text-muted font-body">+92 314 1945900</p>
               </div>
             </div>
 
@@ -204,7 +237,7 @@ const Contact = () => {
               </span>
               <div>
                 <h3 className="mb-1 font-body text-sm font-medium text-cream">Email</h3>
-                <p className="text-sm text-muted font-body">info@alnoorperfumes.com</p>
+                <p className="text-sm text-muted font-body">alnoorperfume9@gmail.com</p>
               </div>
             </div>
 

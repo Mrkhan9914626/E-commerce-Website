@@ -86,7 +86,7 @@ const Home = () => {
         {/* Hero background image */}
         <div className="absolute inset-0">
           <img
-            src="/hero-bg.jpeg"
+            src="https://res.cloudinary.com/nvyfjfhb/image/upload/f_auto,q_auto/al-noor-perfumes/hero-bg.jpg"
             alt=""
             className="h-full w-full object-cover"
             aria-hidden="true"
