@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 
 revision: str = "002"
-down_revision: Union[str, None] = "a2dae70145d7"
+down_revision: Union[str, None] = "003"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
