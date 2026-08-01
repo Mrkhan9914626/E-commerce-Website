@@ -23,6 +23,29 @@
 
 ---
 
+## Phase 0: Free Demo Deployment (before production)
+
+**Purpose:** Deploy the site on free tiers only ($0) to show a live demo to the client — then upgrade to the paid production setup (domain + Starter instance) afterward.
+
+**Delta from the production plan:**
+
+| Piece | Demo (Phase 0) | Production (later) |
+|---|---|---|
+| Domain | **Skip** — use `al-noor-frontend.onrender.com` | Buy `alnoorperfumes.com` (Porkbun) + DNS |
+| Render web service | **Free tier** (spins down after 15 min idle, 30–50 s cold boot) | **Starter ~$7/mo** (always-on) |
+| Render static site | Free (same) | Free (same) |
+| Neon Postgres | Free (same) | Free (same) |
+| `BASE_URL` | `https://al-noor-frontend.onrender.com` | `https://alnoorperfumes.com` |
+| `/api` rewrite rule | **Still required** (same-origin cookies) | Same |
+| Credit card needed | **No** | Yes (for Starter) |
+
+**Demo-specific rules:**
+- Wake the web service **~1 min before** showing the demo (visit `https://al-noor-api.onrender.com/health` first) — otherwise the client sees a 30–50 s blank page.
+- Seed sample products in the admin panel (see Task 7 Step 4) so the store isn't empty on screen.
+- All other tasks apply unchanged; production upgrades are called out inline.
+
+---
+
 ### Task 1: Buy the domain and set up accounts
 
 **Files:** (no code changes)
@@ -320,6 +343,7 @@ git commit -m "chore: add Render blueprint for static site and API"
   2. **Runtime:** Docker (Render will use `backend/Dockerfile`). Set **Root Directory:** `backend`.
   3. **Name:** `al-noor-api`. **Region:** Frankfurt (EU Central) or Singapore — pick the one you prefer; either is fine.
   4. **Instance Type:** **Starter** (~$7/mo) — this is the paid always-on tier. (You'll enter card details now.)
+     - **Phase 0 (demo):** choose the **Free** instance instead — no card needed. It spins down after 15 min idle with a 30–50 s cold boot; fine for a demo, NOT for a live store.
   5. **Health Check Path:** `/health`.
   6. Create the service. First deploy will run `alembic upgrade head` (via Docker CMD) then start uvicorn.
 
@@ -413,6 +437,10 @@ SELECT count(*) FROM reviews;
 
 Expected: 1 admin row; 6 reviews.
 
+- [ ] **Step 3b (Demo only): Add sample products so the store isn't empty**
+
+  In the admin panel (`/admin`), create 3–5 products with real images (upload via the panel — they go to Cloudinary) and mark 1–2 as "top seller". This makes the demo look like a real store. (Skip for production — you'll add real products yourself.)
+
 - [ ] **Step 3: Change the admin password**
 
   Log in at `https://al-noor-frontend.onrender.com/admin` with `admin` / `alnoor-admin-2026` → you'll be forced to change the password. **Use a strong unique password.** (The default is committed in the repo — treat it as public.)
@@ -458,6 +486,8 @@ Expected: 1 admin row; 6 reviews.
 - [ ] **Step 4: Update `BASE_URL` to the custom domain**
 
   Render → `al-noor-api` → **Environment** → set `BASE_URL=https://alnoorperfumes.com` → Save → redeploy.
+
+  > **Phase 0 (demo):** Skip Steps 1–2 and this step — keep `BASE_URL` as `https://al-noor-frontend.onrender.com`. Only Step 3 (rewrite rule) is needed for the demo.
 
 - [ ] **Step 5: Verify end-to-end**
 
