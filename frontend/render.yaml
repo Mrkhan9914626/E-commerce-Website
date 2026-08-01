@@ -1,0 +1,45 @@
+# Render Blueprint — Al-Noor Perfumes
+# Docs: https://render.com/docs/blueprint-spec
+# NOTE: Replace <YOUR_GITHUB_USERNAME> before first use (Task 6).
+# NOTE: The static site rewrite destination uses the API service hostname
+#       assigned by Render — update it after the API service is created (Task 8).
+
+services:
+  - type: web
+    name: al-noor-api
+    runtime: docker
+    repo: https://github.com/<YOUR_GITHUB_USERNAME>/al-noor-perfumes
+    dockerfilePath: ./backend/Dockerfile
+    rootDir: ./backend
+    plan: starter        # always-on, ~$7/mo — use "free" for the Phase 0 demo
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false      # set manually in dashboard (secret)
+      - key: CLOUDINARY_CLOUD_NAME
+        value: nvyfjfhb
+      - key: CLOUDINARY_API_KEY
+        value: 844262341255126
+      - key: CLOUDINARY_API_SECRET
+        sync: false      # set manually (regenerate in Cloudinary console)
+      - key: JWT_SECRET
+        sync: false      # set manually (fresh random secret)
+      - key: JWT_ACCESS_TOKEN_EXPIRE_MINUTES
+        value: 15
+      - key: JWT_REFRESH_TOKEN_EXPIRE_DAYS
+        value: 7
+      - key: BASE_URL
+        value: https://alnoorperfumes.com   # Phase 0 demo: use https://al-noor-frontend.onrender.com
+      - key: CART_ENCRYPTION_KEY
+        sync: false      # set manually (fresh Fernet key)
+
+  - type: static
+    name: al-noor-frontend
+    repo: https://github.com/<YOUR_GITHUB_USERNAME>/al-noor-perfumes
+    rootDir: ./frontend
+    buildCommand: npm ci && npm run build
+    publishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://al-noor-api.onrender.com/api/*   # update after API service exists
