@@ -26,7 +26,8 @@ def upgrade() -> None:
         "contact_messages",
         sa.Column("id", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
         sa.Column("name", sqlmodel.sql.sqltypes.AutoString(length=100), nullable=False),
-        sa.Column("phone", sqlmodel.sql.sqltypes.AutoString(length=30), nullable=True),
+        # NOTE: no "phone" column here — 002 adds it. This migration recreates
+        # the table as it existed before 002 (matching the model at that time).
         sa.Column("email", sqlmodel.sql.sqltypes.AutoString(), nullable=True),
         sa.Column("subject", sqlmodel.sql.sqltypes.AutoString(length=200), nullable=True),
         sa.Column("message", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
