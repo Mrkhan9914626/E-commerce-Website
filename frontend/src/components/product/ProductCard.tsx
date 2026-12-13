@@ -141,7 +141,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
               <button
                 onClick={handleQuickAdd}
                 disabled={adding}
-                className="btn-secondary flex-1 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
+                className="btn-primary min-w-0 flex-1 whitespace-nowrap px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
                 style={{ borderRadius: '2px' }}
               >
                 {adding ? (
@@ -166,7 +166,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
               <button
                 onClick={handleBuyNow}
                 disabled={buyingNow}
-                className="btn-primary flex-1 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
+                className="btn-primary min-w-0 flex-1 whitespace-nowrap px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
                 style={{ borderRadius: '2px' }}
               >
                 {buyingNow ? (
@@ -188,11 +188,11 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
       {/* Mobile quick-add buttons — below image, no overlap */}
       {canQuickAdd && (
-        <div className="flex gap-2 p-4 pt-3 lg:hidden">
+        <div className="flex flex-col gap-2 p-4 pt-3 lg:hidden">
           <button
             onClick={handleQuickAdd}
             disabled={adding}
-            className="btn-secondary flex-1 py-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
+            className="btn-primary w-full whitespace-nowrap px-3 py-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
             style={{ borderRadius: '2px' }}
           >
             {adding ? (
@@ -217,7 +217,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
           <button
             onClick={handleBuyNow}
             disabled={buyingNow}
-            className="btn-primary flex-1 py-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
+            className="btn-primary w-full whitespace-nowrap px-3 py-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
             style={{ borderRadius: '2px' }}
           >
             {buyingNow ? (
