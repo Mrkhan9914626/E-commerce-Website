@@ -8,6 +8,9 @@ import { useCart } from '../hooks/useCart';
 import * as api from '../services/api';
 import type { OrderConfirmation as OrderConfirmationType } from '../services/api';
 
+type ConfirmationView = Pick<OrderConfirmationType, 'order_id' | 'status' | 'total_pkr' | 'line_items'> &
+  Partial<Pick<OrderConfirmationType, 'customer_name' | 'customer_email' | 'delivery_address' | 'payment_method'>>;
+
 /**
  * Reachable two ways:
  *   /order-confirmation/:orderId  — canonical, survives a refresh or a share
@@ -22,30 +25,18 @@ const OrderConfirmation = () => {
   const { orderId } = useParams<{ orderId?: string }>();
   const { clearCart } = useCart();
   const passedOrder = (location.state as { order?: OrderConfirmationType })?.order;
-  const token = new URLSearchParams(location.search).get('token') ?? passedOrder?.tracking_token;
-
-  const [order, setOrder] = useState<OrderConfirmationType | null>(passedOrder ?? null);
-  const [loading, setLoading] = useState(!passedOrder && !!orderId && !!token);
-  const [loadError, setLoadError] = useState<string | null>(orderId && !token && !passedOrder ? 'Use the private tracking link from your confirmation email to view this order.' : null);
+  const [order, setOrder] = useState<ConfirmationView | null>(passedOrder ?? null);
+  const [loading, setLoading] = useState(!passedOrder && !!orderId);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const fetchOrder = useCallback(async () => {
-    if (!orderId || !token) return;
+    if (!orderId) return;
     setLoading(true);
     setLoadError(null);
     try {
-      const detail = await api.lookupOrder(orderId, token);
-      setOrder({
-        order_id: detail.order_id,
-        tracking_token: token,
-        status: detail.status,
-        total_pkr: detail.total_pkr,
-        customer_name: detail.customer_name,
-        customer_email: detail.customer_email,
-        delivery_address: detail.delivery_address,
-        payment_method: 'Cash on Delivery',
-        line_items: detail.line_items,
-      });
+      const detail = await api.lookupOrder(orderId);
+      setOrder(detail);
     } catch (err) {
       setLoadError(
         err instanceof api.ApiError ? err.message : 'Could not load this order.',
@@ -53,11 +44,11 @@ const OrderConfirmation = () => {
     } finally {
       setLoading(false);
     }
-  }, [orderId, token]);
+  }, [orderId]);
 
   useEffect(() => {
-    if (!passedOrder && orderId && token) fetchOrder();
-  }, [passedOrder, orderId, token, fetchOrder]);
+    if (!passedOrder && orderId) fetchOrder();
+  }, [passedOrder, orderId, fetchOrder]);
 
   // Clear the cart once, when arriving fresh from checkout.
   useEffect(() => {
@@ -112,11 +103,12 @@ const OrderConfirmation = () => {
           </svg>
         </div>
         <h1 className="font-display text-display-2 font-semibold text-cream">
-          Thank you, {order.customer_name}
+          {order.customer_name ? `Thank you, ${order.customer_name}` : 'Your Order'}
         </h1>
         <p className="mt-3 text-lg font-body font-light text-muted">
-          Your order is confirmed. You will receive an email at{' '}
-          <span className="text-gold">{order.customer_email}</span> shortly.
+          {order.customer_email
+            ? <>Your order is confirmed. You will receive an email at <span className="text-gold">{order.customer_email}</span> shortly.</>
+            : 'Here are the latest details and status for this order.'}
         </p>
       </div>
 
@@ -162,7 +154,7 @@ const OrderConfirmation = () => {
         {/* Shipping & Payment Info */}
         <div className="mb-6 grid gap-6 sm:grid-cols-2">
           {/* Shipping Address */}
-          <div>
+          {order.delivery_address && <div>
             <p className="mb-2 text-xs font-body font-medium uppercase tracking-wider text-muted">
               Shipping Address
             </p>
@@ -171,7 +163,7 @@ const OrderConfirmation = () => {
                 {order.delivery_address}
               </p>
             </div>
-          </div>
+          </div>}
 
           {/* Payment Method */}
           <div>
@@ -236,7 +228,7 @@ const OrderConfirmation = () => {
         <Link to="/" className="btn-primary py-3 px-8 text-sm text-center">
           Back to Home
         </Link>
-        <Link to={`/order-lookup?orderId=${encodeURIComponent(order.order_id)}&token=${encodeURIComponent(order.tracking_token)}`} className="btn-secondary py-3 px-8 text-sm text-center">
+        <Link to={`/order-lookup?orderId=${encodeURIComponent(order.order_id)}`} className="btn-secondary py-3 px-8 text-sm text-center">
           Track Order
         </Link>
       </div>

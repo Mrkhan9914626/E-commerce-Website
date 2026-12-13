@@ -13,7 +13,7 @@ describe('checkout phone validation', () => {
   it('accepts a complete Pakistani international mobile number', async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true, status: 201,
-      json: async () => ({ order_id: 'ANP-12345678', tracking_token: 'token' }),
+      json: async () => ({ order_id: 'ANP-12345678' }),
     }));
     vi.stubGlobal('fetch', fetchMock);
     render(

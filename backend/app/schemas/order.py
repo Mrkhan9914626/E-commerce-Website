@@ -34,7 +34,6 @@ class OrderLineItem(BaseModel):
 
 class OrderConfirmation(BaseModel):
     order_id: str
-    tracking_token: str
     status: str
     total_pkr: float
     customer_name: str
@@ -57,6 +56,16 @@ class OrderDetail(OrderSummary):
     customer_phone: str
     delivery_address: str
     notes: Optional[str] = None
+    line_items: list[OrderLineItem] = []
+
+
+class OrderTracking(BaseModel):
+    """Minimal public order data returned when a customer tracks by ID."""
+
+    order_id: str
+    status: str
+    total_pkr: float
+    created_at: datetime
     line_items: list[OrderLineItem] = []
 
 

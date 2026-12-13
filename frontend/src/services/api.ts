@@ -196,7 +196,6 @@ export interface PlaceOrderRequest {
 
 export interface OrderConfirmation {
   order_id: string;
-  tracking_token: string;
   status: string;
   total_pkr: number;
   customer_name: string;
@@ -227,6 +226,14 @@ export interface OrderDetail extends OrderSummary {
   customer_phone: string;
   delivery_address: string;
   notes: string | null;
+  line_items: OrderLineItem[];
+}
+
+export interface OrderTracking {
+  order_id: string;
+  status: string;
+  total_pkr: number;
+  created_at: string;
   line_items: OrderLineItem[];
 }
 
@@ -296,8 +303,8 @@ export const clearCart = () =>
 export const placeOrder = (data: PlaceOrderRequest, idempotencyKey?: string) =>
   request<OrderConfirmation>('/orders', { method: 'POST', body: data, headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {} });
 
-export const lookupOrder = (orderId: string, token: string) =>
-  request<OrderDetail>(`/orders/lookup/${encodeURIComponent(orderId)}?token=${encodeURIComponent(token)}`);
+export const lookupOrder = (orderId: string) =>
+  request<OrderTracking>(`/orders/lookup/${encodeURIComponent(orderId)}`);
 
 // Admin Auth
 export const adminLogin = (data: AdminLoginRequest) =>

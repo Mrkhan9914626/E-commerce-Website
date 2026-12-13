@@ -7,11 +7,11 @@ from app.schemas.order import (
     PlaceOrderRequest,
     OrderConfirmation,
     OrderDetail,
+    OrderTracking,
     OrderLineItem,
 )
 from app.schemas.error import ErrorResponse
 from app.services import cart_service, notification_service, order_service
-from app.auth.order_access import tracking_token, valid_tracking_token
 
 CART_COOKIE_NAME = "alnoor_cart"
 
@@ -21,7 +21,6 @@ router = APIRouter(tags=["Orders"])
 def _confirmation(order) -> OrderConfirmation:
     return OrderConfirmation(
         order_id=order.order_id_display,
-        tracking_token=tracking_token(order.order_id_display),
         status=order.status.value,
         total_pkr=order.total_pkr,
         customer_name=order.customer_name,
@@ -169,13 +168,13 @@ def place_order(
 
 @router.get(
     "/api/orders/lookup/{order_id}",
-    response_model=OrderDetail,
+    response_model=OrderTracking,
     responses={
         404: {"model": ErrorResponse, "description": "Order not found"},
     },
 )
-def lookup_order(order_id: str, session: SessionDep, token: str | None = None):
-    """Look up an order by its display ID (e.g., ANP-7X3K2F9R)."""
+def lookup_order(order_id: str, session: SessionDep):
+    """Track an order by its display ID without exposing customer contact details."""
     order = order_service.get_order_by_display_id(session, order_id)
     if not order:
         raise HTTPException(
@@ -188,22 +187,11 @@ def lookup_order(order_id: str, session: SessionDep, token: str | None = None):
             },
         )
 
-    if not valid_tracking_token(order_id, token):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail={"error": {"code": "FORBIDDEN", "message": "A tracking token is required for order details."}},
-        )
-
-    return OrderDetail(
+    return OrderTracking(
         order_id=order.order_id_display,
-        customer_name=order.customer_name,
         status=order.status.value,
         total_pkr=order.total_pkr,
         created_at=order.created_at,
-        customer_email=order.customer_email,
-        customer_phone=order.customer_phone,
-        delivery_address=order.delivery_address,
-        notes=order.notes,
         line_items=[
             OrderLineItem(
                 product_name=li.product_name,

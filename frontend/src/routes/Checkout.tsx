@@ -211,7 +211,7 @@ const Checkout = () => {
       }
 
       // Canonical URL, so a refresh or a shared link still resolves.
-      navigate(`/order-confirmation/${result.order_id}?token=${encodeURIComponent(result.tracking_token)}`, { state: { order: result } });
+      navigate(`/order-confirmation/${result.order_id}`, { state: { order: result } });
     } catch (err) {
       if (err instanceof api.ApiError) {
         setSubmitError(err.message);

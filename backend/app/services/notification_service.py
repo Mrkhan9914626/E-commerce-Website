@@ -15,7 +15,6 @@ from email.message import EmailMessage
 
 from app.config import settings
 from app.models.order import Order
-from app.auth.order_access import tracking_token
 
 logger = logging.getLogger("alnoor.notifications")
 
@@ -72,7 +71,7 @@ def send_order_confirmation(order: Order) -> bool:
         f"{_order_summary(order)}\n"
         f"Delivering to:\n  {order.delivery_address}\n\n"
         f"You can check your order status any time at:\n"
-        f"  {settings.base_url}/order-confirmation/{order.order_id_display}?token={tracking_token(order.order_id_display)}\n"
+        f"  {settings.base_url}/order-confirmation/{order.order_id_display}\n"
         f"Keep your order ID {order.order_id_display} handy — you'll need it.\n\n"
         f"Payment is cash on delivery. We'll be in touch to confirm.\n\n"
         f"Al-Noor Perfumes"
@@ -123,7 +122,7 @@ def send_status_update(order: Order) -> bool:
         f"Assalam-u-Alaikum {order.customer_name},\n\n"
         f"Your order {order.order_id_display} {wording}.\n\n"
         f"{_order_summary(order)}\n"
-        f"Track it at {settings.base_url}/order-confirmation/{order.order_id_display}?token={tracking_token(order.order_id_display)}\n\n"
+        f"Track it at {settings.base_url}/order-confirmation/{order.order_id_display}\n\n"
         f"Al-Noor Perfumes"
     )
     return _send_email(

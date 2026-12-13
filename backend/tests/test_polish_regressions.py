@@ -205,7 +205,7 @@ def test_order_is_retrievable_by_id_after_the_fact(session: Session, client):
         json={**VALID_CUSTOMER, "direct_items": [{"size_variant_id": small.id, "quantity": 1}]},
     ).json()
 
-    fetched = client.get(f"/api/orders/lookup/{placed['order_id']}", params={"token": placed["tracking_token"]})
+    fetched = client.get(f"/api/orders/lookup/{placed['order_id']}")
     assert fetched.status_code == status.HTTP_200_OK
     body = fetched.json()
     assert body["order_id"] == placed["order_id"]

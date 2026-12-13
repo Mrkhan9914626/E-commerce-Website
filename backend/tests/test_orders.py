@@ -113,16 +113,16 @@ def test_order_lookup_by_display_id(client, session: Session):
         },
     )
     order_id = place_resp.json()["order_id"]
-    token = place_resp.json()["tracking_token"]
-
-    # Look up the order
-    response = client.get(f"/api/orders/lookup/{order_id}", params={"token": token})
+    # Look up the order using only the ID.
+    response = client.get(f"/api/orders/lookup/{order_id}")
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
     assert data["order_id"] == order_id
-    assert data["customer_name"] == "Lookup User"
     assert data["status"] == "Placed"
     assert len(data["line_items"]) == 1
+    assert "customer_email" not in data
+    assert "customer_phone" not in data
+    assert "delivery_address" not in data
 
 
 def test_order_lookup_nonexistent_id_returns_404(client):

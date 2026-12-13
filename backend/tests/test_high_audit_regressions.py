@@ -122,18 +122,19 @@ def test_forced_password_change_rejects_existing_password(client, session: Sessi
     assert client.get("/api/admin/orders").status_code == status.HTTP_403_FORBIDDEN
 
 
-def test_order_id_alone_cannot_disclose_private_details(client, session: Session):
+def test_order_id_tracking_does_not_disclose_customer_details(client, session: Session):
     variant = _variant(session, stock=10)
     placed = client.post("/api/orders", json={
         **CUSTOMER,
         "direct_items": [{"size_variant_id": variant.id, "quantity": 1}],
     }).json()
     order_id = placed["order_id"]
-    assert client.get(f"/api/orders/lookup/{order_id}").status_code == 403
-    assert client.get(f"/api/orders/lookup/{order_id}?token=forged").status_code == 403
-    authorized = client.get(f"/api/orders/lookup/{order_id}", params={"token": placed["tracking_token"]})
-    assert authorized.status_code == 200
-    assert authorized.json()["customer_email"] == CUSTOMER["customer_email"]
+    tracked = client.get(f"/api/orders/lookup/{order_id}")
+    assert tracked.status_code == 200
+    assert tracked.json()["order_id"] == order_id
+    assert "customer_email" not in tracked.json()
+    assert "customer_phone" not in tracked.json()
+    assert "delivery_address" not in tracked.json()
 
 
 def test_cross_origin_admin_form_cannot_create_product(client, session: Session):

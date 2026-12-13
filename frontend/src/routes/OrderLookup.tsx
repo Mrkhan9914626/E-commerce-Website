@@ -6,27 +6,26 @@ import LoadingSpinner from '../components/ui/LoadingSpinner';
 import ErrorMessage from '../components/ui/ErrorMessage';
 import OrderStatusBadge from '../components/order/OrderStatusBadge';
 import * as api from '../services/api';
-import type { OrderDetail } from '../services/api';
+import type { OrderTracking } from '../services/api';
 
 const OrderLookup = () => {
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const [orderId, setOrderId] = useState(params.get('orderId') ?? '');
-  const [token, setToken] = useState(params.get('token') ?? '');
-  const [order, setOrder] = useState<OrderDetail | null>(null);
+  const [order, setOrder] = useState<OrderTracking | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orderId.trim() || !token.trim()) return;
+    if (!orderId.trim()) return;
 
     setLoading(true);
     setError(null);
     setOrder(null);
 
     try {
-      const result = await api.lookupOrder(orderId.trim(), token.trim());
+      const result = await api.lookupOrder(orderId.trim());
       setOrder(result);
     } catch (err) {
       if (err instanceof api.ApiError) {
@@ -51,7 +50,7 @@ const OrderLookup = () => {
         </p>
         <h1 className="mb-3 font-display text-display-2 font-semibold text-cream">Track Your Order</h1>
         <p className="text-muted font-body font-light">
-          Enter your Order ID and tracking token from your confirmation link.
+          Enter your Order ID to see its current status and items.
         </p>
       </div>
 
@@ -64,13 +63,7 @@ const OrderLookup = () => {
             onChange={(e) => setOrderId(e.target.value.toUpperCase())}
             className="text-center font-mono text-lg tracking-wider"
           />
-          <Input
-            placeholder="Tracking token"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            className="text-center font-mono"
-          />
-          <Button type="submit" disabled={loading || !orderId.trim() || !token.trim()} loading={loading} className="shrink-0">
+          <Button type="submit" disabled={loading || !orderId.trim()} loading={loading} className="shrink-0">
             Search
           </Button>
         </div>
@@ -96,22 +89,6 @@ const OrderLookup = () => {
           </div>
 
           <div className="mb-6 grid gap-5 sm:grid-cols-2">
-            <div>
-              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Customer</p>
-              <p className="text-sm text-cream font-body">{order.customer_name}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Email</p>
-              <p className="text-sm text-cream font-body">{order.customer_email}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Phone</p>
-              <p className="text-sm text-cream font-body">{order.customer_phone}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Delivery Address</p>
-              <p className="text-sm text-cream font-body">{order.delivery_address}</p>
-            </div>
             <div>
               <p className="text-xs text-muted uppercase tracking-wider font-body font-medium mb-1">Order Date</p>
               <p className="text-sm text-cream font-body">

@@ -84,9 +84,10 @@ def test_full_flow_admin_creates_product_customer_purchases(client, session: Ses
     assert re.match(r"^ANP-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$", order_data["order_id"])
 
     # ── 7. Customer looks up order ──
-    lookup_resp = client.get(f"/api/orders/lookup/{order_data['order_id']}", params={"token": order_data["tracking_token"]})
+    lookup_resp = client.get(f"/api/orders/lookup/{order_data['order_id']}")
     assert lookup_resp.status_code == status.HTTP_200_OK
-    assert lookup_resp.json()["customer_name"] == "Integration Customer"
+    assert lookup_resp.json()["order_id"] == order_data["order_id"]
+    assert "customer_email" not in lookup_resp.json()
 
     # ── 8. Verify stock decremented, per variant ──
     admin_after = client.get(f"/api/admin/products/{product_id}", cookies=cookies)
