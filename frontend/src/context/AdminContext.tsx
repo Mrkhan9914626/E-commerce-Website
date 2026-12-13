@@ -16,18 +16,23 @@ const AdminContext = createContext<AdminContextType | undefined>(undefined);
 
 export const AdminProvider = ({ children }: { children: ReactNode }) => {
   const [admin, setAdmin] = useState<api.AdminProfile | null>(null);
-  const [loading, setLoading] = useState(false);
+  // Starts true: the route guards read this while the session check is in
+  // flight, and a false here bounces an authenticated admin to /admin/login.
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const isAuthenticated = admin !== null;
 
   const checkSession = useCallback(async () => {
+    setLoading(true);
     try {
       const profile = await api.getCurrentAdmin();
       setAdmin(profile);
       setError(null);
     } catch {
       setAdmin(null);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -52,11 +57,7 @@ export const AdminProvider = ({ children }: { children: ReactNode }) => {
   const mustChangePassword = admin?.must_change_password ?? false;
 
   const logout = useCallback(async () => {
-    try {
-      await api.adminLogout();
-    } catch {
-      // Even if the request fails, clear local state
-    }
+    await api.adminLogout();
     setAdmin(null);
   }, []);
 

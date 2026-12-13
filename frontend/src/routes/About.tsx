@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useScrollReveal } from '../hooks/useScrollReveal';
+import { cloudinaryUrl } from '../config';
 
 function RevealSection({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   const { ref, isRevealed } = useScrollReveal<HTMLDivElement>();
@@ -143,7 +144,7 @@ const About = () => {
               <h2 className="mb-6 font-display text-3xl font-semibold leading-tight text-cream md:text-4xl lg:text-5xl">
                 The Art of{' '}
                 <span className="text-gold">Perfumery</span>{' '}
-                <span className="inline-block h-8 w-20 rounded-full align-middle bg-cover bg-center md:h-10 md:w-24" style={{ backgroundImage: 'url(https://res.cloudinary.com/nvyfjfhb/image/upload/f_auto,q_auto/al-noor-perfumes/combined-pic.png)' }} />
+                <span className="inline-block h-8 w-20 rounded-full align-middle bg-cover bg-center md:h-10 md:w-24" style={{ backgroundImage: `url(${cloudinaryUrl('combined-pic.png')})` }} />
               </h2>
               <div className="space-y-4 text-base leading-relaxed text-muted font-body">
                 <p>
@@ -181,7 +182,7 @@ const About = () => {
             <RevealSection>
               <div className="group relative overflow-hidden" style={{ borderRadius: '2px' }}>
                 <img
-                  src="https://res.cloudinary.com/nvyfjfhb/image/upload/f_auto,q_auto/al-noor-perfumes/combined-pic.png"
+                  src={cloudinaryUrl("combined-pic.png")}
                   alt="Al-Noor Perfumes collage of ingredients, bottles, and Arabian artistry"
                   loading="lazy"
                   className="h-full w-full scale-100 object-cover transition-all duration-700 ease-out group-hover:scale-105"

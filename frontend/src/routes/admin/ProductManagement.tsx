@@ -1,43 +1,43 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Navigate } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import Button from '../../components/ui/Button';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import ErrorMessage from '../../components/ui/ErrorMessage';
 import EmptyState from '../../components/ui/EmptyState';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
-import { useAdmin } from '../../hooks/useAdmin';
 import * as api from '../../services/api';
-import type { ProductDetail } from '../../services/api';
+import type { AdminProductDetail } from '../../services/api';
+
+const PAGE_SIZE = 200;
 
 const ProductManagement = () => {
-  const { isAuthenticated, loading: authLoading } = useAdmin();
-  const [products, setProducts] = useState<ProductDetail[]>([]);
+  const [products, setProducts] = useState<AdminProductDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [editingProduct, setEditingProduct] = useState<ProductDetail | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<AdminProductDetail | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; name: string } | null>(null);
 
   // Form state
   const [formName, setFormName] = useState('');
   const [formDescription, setFormDescription] = useState('');
-  const [formStock, setFormStock] = useState(0);
   const [formImage, setFormImage] = useState<File | null>(null);
   const [formIsTopSeller, setFormIsTopSeller] = useState(false);
-  const [formVariants, setFormVariants] = useState<{ size_ml: number; price_pkr: number }[]>([
-    { size_ml: 30, price_pkr: 0 },
-  ]);
+  const [formVariants, setFormVariants] = useState<
+    { id?: string; size_ml: number; price_pkr: number; stock_quantity: number }[]
+  >([{ size_ml: 30, price_pkr: 0, stock_quantity: 0 }]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const fetchProducts = useCallback(async () => {
     try {
-      const data = await api.getProducts();
-      const details = await Promise.all(
-        data.map((p) => api.getProduct(p.id))
-      );
-      setProducts(details);
+      // One admin call, with exact per-variant stock. This previously
+      // fetched the list then every product detail individually.
+      const data = await api.adminGetProducts(0, PAGE_SIZE);
+      setProducts(data);
+      setHasMore(data.length === PAGE_SIZE);
     } catch (err) {
       if (err instanceof api.ApiError) {
         setError(err.message);
@@ -49,38 +49,54 @@ const ProductManagement = () => {
     }
   }, []);
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      fetchProducts();
+  const loadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const next = await api.adminGetProducts(products.length, PAGE_SIZE);
+      setProducts((current) => [...current, ...next]);
+      setHasMore(next.length === PAGE_SIZE);
+    } catch (err) {
+      setError(err instanceof api.ApiError ? err.message : 'Failed to load products');
+    } finally {
+      setLoadingMore(false);
     }
-  }, [isAuthenticated, fetchProducts]);
+  };
+
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
 
   const resetForm = () => {
     setFormName('');
     setFormDescription('');
-    setFormStock(0);
     setFormImage(null);
     setFormIsTopSeller(false);
-    setFormVariants([{ size_ml: 30, price_pkr: 0 }]);
+    setFormVariants([{ size_ml: 30, price_pkr: 0, stock_quantity: 0 }]);
     setEditingProduct(null);
     setSaveError(null);
   };
 
-  const openEditForm = (product: ProductDetail) => {
+  const openEditForm = (product: AdminProductDetail) => {
     setEditingProduct(product);
     setFormName(product.name);
     setFormDescription(product.description || '');
-    setFormStock(product.stock_quantity);
     setFormImage(null);
     setFormIsTopSeller(product.is_top_seller);
     setFormVariants(
-      product.variants.map((v) => ({ size_ml: v.size_ml, price_pkr: v.price_pkr }))
+      product.variants.map((v) => ({
+        id: v.id,
+        size_ml: v.size_ml,
+        price_pkr: v.price_pkr,
+        stock_quantity: v.stock_quantity,
+      }))
     );
     setShowForm(true);
   };
 
   const handleDelete = async (productId: string) => {
     try {
+      // Products with order history are archived server-side rather than
+      // deleted, so they disappear from the storefront either way.
       await api.adminDeleteProduct(productId);
       setProducts((prev) => prev.filter((p) => p.id !== productId));
       if (editingProduct?.id === productId) {
@@ -103,17 +119,23 @@ const ProductManagement = () => {
       const formData = new FormData();
       formData.append('name', formName);
       if (formDescription) formData.append('description', formDescription);
-      formData.append('stock_quantity', String(formStock));
       formData.append('variants', JSON.stringify(formVariants));
       if (formImage) formData.append('image', formImage);
 
       if (editingProduct) {
+        const variants = formVariants.map((variant) => {
+          const original = editingProduct.variants.find((v) => v.id === variant.id);
+          if (!original) return variant;
+          if (original.stock_quantity === variant.stock_quantity) {
+            return { id: variant.id, size_ml: variant.size_ml, price_pkr: variant.price_pkr };
+          }
+          return { ...variant, expected_stock_quantity: original.stock_quantity };
+        });
         const updated = await api.adminUpdateProduct(editingProduct.id, {
           name: formName,
           description: formDescription || null,
-          stock_quantity: formStock,
           is_top_seller: formIsTopSeller,
-          variants: JSON.stringify(formVariants),
+          variants,
         });
         setProducts((prev) => prev.map((p) => (p.id === editingProduct.id ? updated : p)));
       } else {
@@ -135,7 +157,7 @@ const ProductManagement = () => {
   };
 
   const addVariant = () => {
-    setFormVariants((prev) => [...prev, { size_ml: 30, price_pkr: 0 }]);
+    setFormVariants((prev) => [...prev, { size_ml: 30, price_pkr: 0, stock_quantity: 0 }]);
   };
 
   const updateVariant = (index: number, field: string, value: number) => {
@@ -148,8 +170,6 @@ const ProductManagement = () => {
     setFormVariants((prev) => prev.filter((_, i) => i !== index));
   };
 
-  if (authLoading) return <LoadingSpinner className="py-20" />;
-  if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
 
   return (
     <AdminLayout>
@@ -177,8 +197,14 @@ const ProductManagement = () => {
           <form onSubmit={handleSave}>
             <div className="mb-4 grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-body font-medium text-cream">Name</label>
+                <label
+                  htmlFor="product-name"
+                  className="mb-1.5 block text-sm font-body font-medium text-cream"
+                >
+                  Name
+                </label>
                 <input
+                  id="product-name"
                   className="input-field"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
@@ -186,21 +212,17 @@ const ProductManagement = () => {
                   maxLength={200}
                 />
               </div>
-              <div>
-                <label className="mb-1.5 block text-sm font-body font-medium text-cream">Stock Quantity</label>
-                <input
-                  type="number"
-                  className="input-field"
-                  value={formStock}
-                  onChange={(e) => setFormStock(parseInt(e.target.value) || 0)}
-                  min={0}
-                />
-              </div>
             </div>
 
             <div className="mb-4">
-              <label className="mb-1.5 block text-sm font-body font-medium text-cream">Description</label>
+              <label
+                htmlFor="product-description"
+                className="mb-1.5 block text-sm font-body font-medium text-cream"
+              >
+                Description
+              </label>
               <textarea
+                id="product-description"
                 className="input-field min-h-[80px]"
                 value={formDescription}
                 onChange={(e) => setFormDescription(e.target.value)}
@@ -208,10 +230,14 @@ const ProductManagement = () => {
             </div>
 
             <div className="mb-4">
-              <label className="mb-1.5 block text-sm font-body font-medium text-cream">
+              <label
+                htmlFor="product-image"
+                className="mb-1.5 block text-sm font-body font-medium text-cream"
+              >
                 Image (JPEG, PNG, WebP, max 5MB)
               </label>
               <input
+                id="product-image"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => setFormImage(e.target.files?.[0] || null)}
@@ -225,6 +251,7 @@ const ProductManagement = () => {
                 type="button"
                 role="switch"
                 aria-checked={formIsTopSeller}
+                aria-labelledby="top-seller-label"
                 onClick={() => setFormIsTopSeller(!formIsTopSeller)}
                 className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${
                   formIsTopSeller
@@ -239,9 +266,12 @@ const ProductManagement = () => {
                 />
               </button>
               <div>
-                <label className="block text-sm font-body font-medium text-cream">
+                <span
+                  id="top-seller-label"
+                  className="block text-sm font-body font-medium text-cream"
+                >
                   Top Seller
-                </label>
+                </span>
                 <p className="text-xs text-muted/60">
                   {formIsTopSeller
                     ? 'This product will appear in the Top Sellers section'
@@ -253,7 +283,7 @@ const ProductManagement = () => {
             {/* Variants */}
             <div className="mb-6">
               <div className="mb-2 flex items-center justify-between">
-                <label className="text-sm font-body font-medium text-cream">Size Variants</label>
+                <span className="text-sm font-body font-medium text-cream">Size Variants</span>
                 <button
                   type="button"
                   onClick={addVariant}
@@ -269,6 +299,7 @@ const ProductManagement = () => {
                       type="number"
                       className="input-field w-24"
                       placeholder="ml"
+                      aria-label={`Size in millilitres for variant ${index + 1}`}
                       value={variant.size_ml}
                       onChange={(e) => updateVariant(index, 'size_ml', parseInt(e.target.value) || 0)}
                       min={1}
@@ -276,10 +307,23 @@ const ProductManagement = () => {
                     <span className="text-muted text-sm">ml at Rs.</span>
                     <input
                       type="number"
-                      className="input-field w-36"
+                      className="input-field w-32"
                       placeholder="Price"
+                      aria-label={`Price for the ${variant.size_ml}ml size`}
                       value={variant.price_pkr}
                       onChange={(e) => updateVariant(index, 'price_pkr', parseInt(e.target.value) || 0)}
+                      min={0}
+                    />
+                    <span className="text-muted text-sm">stock</span>
+                    <input
+                      type="number"
+                      className="input-field w-24"
+                      placeholder="Qty"
+                      aria-label={`Stock for the ${variant.size_ml}ml size`}
+                      value={variant.stock_quantity}
+                      onChange={(e) =>
+                        updateVariant(index, 'stock_quantity', parseInt(e.target.value) || 0)
+                      }
                       min={0}
                     />
                     {formVariants.length > 1 && (
@@ -356,8 +400,8 @@ const ProductManagement = () => {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`badge ${product.stock_quantity > 0 ? 'bg-green-900/30 text-green-400 border border-green-800' : 'bg-red-900/30 text-red-400 border border-red-800'}`}>
-                      {product.stock_quantity > 0 ? `${product.stock_quantity} units` : 'Out of Stock'}
+                    <span className={`badge ${product.total_stock > 0 ? 'bg-green-900/30 text-green-400 border border-green-800' : 'bg-red-900/30 text-red-400 border border-red-800'}`}>
+                      {product.total_stock > 0 ? `${product.total_stock} units` : 'Out of Stock'}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-muted font-body text-sm">
@@ -377,6 +421,8 @@ const ProductManagement = () => {
           </table>
         </div>
       )}
+
+      {hasMore && !loading && <button onClick={loadMore} disabled={loadingMore} className="btn-secondary mt-6 px-6 py-3">Load more products</button>}
 
       {/* Delete confirmation dialog */}
       <ConfirmDialog

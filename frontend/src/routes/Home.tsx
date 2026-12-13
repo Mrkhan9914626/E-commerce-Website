@@ -4,6 +4,7 @@ import ProductGrid from '../components/product/ProductGrid';
 import ReviewCard from '../components/review/ReviewCard';
 import * as api from '../services/api';
 import type { ProductSummary, ReviewResponse } from '../services/api';
+import { cloudinaryUrl } from '../config';
 
 const REVIEWS_PER_PAGE = 6;
 
@@ -86,7 +87,7 @@ const Home = () => {
         {/* Hero background image */}
         <div className="absolute inset-0">
           <img
-            src="https://res.cloudinary.com/nvyfjfhb/image/upload/f_auto,q_auto/al-noor-perfumes/hero-bg.jpg"
+            src={cloudinaryUrl("hero-bg.jpg")}
             alt=""
             className="h-full w-full object-cover"
             aria-hidden="true"

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
+from sqlalchemy import DateTime
 from sqlmodel import SQLModel, Field
-from typing import Optional
 
 
 class Admin(SQLModel, table=True):
@@ -11,8 +11,15 @@ class Admin(SQLModel, table=True):
     username: str = Field(unique=True, max_length=50)
     password_hash: str = Field()
     must_change_password: bool = Field(default=True)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    # Bumped on logout and password change. Tokens carrying an older
+    # version are rejected, which is what makes revocation real.
+    token_version: int = Field(default=0)
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc),
+        sa_type=DateTime(timezone=True),
+    )
     updated_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc),
+        sa_type=DateTime(timezone=True),
         sa_column_kwargs={"onupdate": lambda: datetime.now(timezone.utc)},
     )

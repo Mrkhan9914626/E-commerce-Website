@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { ProductSummary, SizeVariant } from '../../services/api';
 import { useCart } from '../../hooks/useCart';
+import * as api from '../../services/api';
 
 interface ProductCardProps {
   product: ProductSummary;
@@ -14,31 +15,46 @@ const ProductCard = ({ product }: ProductCardProps) => {
   const [added, setAdded] = useState(false);
   const [addedExiting, setAddedExiting] = useState(false);
   const [buyingNow, setBuyingNow] = useState(false);
+  const [quickAddError, setQuickAddError] = useState<string | null>(null);
+
+  // The "Added" confirmation fades out on a timer. Driving it from an effect
+  // means navigating away clears the timers instead of leaving them to fire
+  // against an unmounted component.
+  useEffect(() => {
+    if (!added) return;
+    const toExit = setTimeout(() => setAddedExiting(true), 2000);
+    const toHide = setTimeout(() => {
+      setAdded(false);
+      setAddedExiting(false);
+    }, 2300);
+    return () => {
+      clearTimeout(toExit);
+      clearTimeout(toHide);
+    };
+  }, [added]);
   const [selectedVariant, setSelectedVariant] = useState<SizeVariant>(
     product.variants[0]
   );
 
-  const outOfStock = product.stock_quantity === 0;
+  const outOfStock = selectedVariant ? !selectedVariant.in_stock : !product.in_stock;
   const hasPrice = product.min_price_pkr != null;
   const canQuickAdd = !!product.variants?.length && !outOfStock;
+  // 'Buy Now' offers every size; the sold-out ones start at zero.
 
   const handleQuickAdd = async (e: React.MouseEvent) => {
     if (!selectedVariant) return;
     e.preventDefault();
     e.stopPropagation();
+    setQuickAddError(null);
     setAdding(true);
     try {
       await addToCart(product.id, selectedVariant.id);
       setAdded(true);
-      setTimeout(() => {
-        setAddedExiting(true);
-        setTimeout(() => {
-          setAdded(false);
-          setAddedExiting(false);
-        }, 300);
-      }, 2000);
     } catch (err) {
-      console.error('Quick-add failed:', err);
+      // Previously only console.error'd — the customer saw nothing happen.
+      setQuickAddError(
+        err instanceof api.ApiError ? err.message : 'Could not add this to your cart.',
+      );
     } finally {
       setAdding(false);
     }
@@ -51,14 +67,14 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
     setBuyingNow(true);
     try {
-      // variants are already available locally — no need to fetch product detail
-      const directItems = product.variants.map((v) => ({
+      // Display data only — the server re-prices every line at order time.
+      const directItems: api.BuyNowDraftItem[] = product.variants.map((v) => ({
         product_id: product.id,
         size_variant_id: v.id,
         product_name: product.name,
         size_ml: v.size_ml,
         unit_price_pkr: v.price_pkr,
-        quantity: v.id === selectedVariant.id ? 1 : 0,
+        quantity: v.id === selectedVariant.id && v.in_stock ? 1 : 0,
       }));
 
       navigate('/checkout', {
@@ -236,17 +252,25 @@ const ProductCard = ({ product }: ProductCardProps) => {
                   e.stopPropagation();
                   setSelectedVariant(v);
                 }}
-                disabled={outOfStock}
+                disabled={!v.in_stock}
+                aria-pressed={selectedVariant.id === v.id}
+                title={v.in_stock ? undefined : 'Sold out'}
                 className={`shrink-0 rounded-full border px-3.5 py-1 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink ${
                   selectedVariant.id === v.id
                     ? 'border-gold bg-gold text-cream'
                     : 'border-ink-raised bg-ink-raised text-muted hover:border-gold-soft/50 hover:text-cream'
-                } ${outOfStock ? 'opacity-50 cursor-not-allowed' : ''}`}
+                } ${!v.in_stock ? 'opacity-40 line-through cursor-not-allowed' : ''}`}
               >
                 {v.size_ml}ml
               </button>
             ))}
           </div>
+        )}
+
+        {quickAddError && (
+          <p className="mt-1 text-xs text-red-400" role="alert">
+            {quickAddError}
+          </p>
         )}
 
         {hasPrice && (

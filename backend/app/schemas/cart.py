@@ -1,15 +1,15 @@
-from pydantic import BaseModel
-from typing import Optional
+
+from pydantic import BaseModel, Field
 
 
 class AddToCartRequest(BaseModel):
     product_id: str
     size_variant_id: str
-    quantity: int = 1
+    quantity: int = Field(default=1, gt=0, le=50)
 
 
 class UpdateQuantityRequest(BaseModel):
-    quantity: int
+    quantity: int = Field(gt=0, le=50)
 
 
 class SizeVariantInfo(BaseModel):

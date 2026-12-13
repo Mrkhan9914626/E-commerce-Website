@@ -183,10 +183,14 @@ const Contact = () => {
             />
 
             <div>
-              <label className="mb-1.5 block text-xs font-body font-medium uppercase tracking-wider text-muted">
+              <label
+                htmlFor="contact-message"
+                className="mb-1.5 block text-xs font-body font-medium uppercase tracking-wider text-muted"
+              >
                 Message *
               </label>
               <textarea
+                id="contact-message"
                 name="message"
                 value={formData.message}
                 onChange={(e) => handleChange('message', e.target.value)}
@@ -194,10 +198,11 @@ const Contact = () => {
                 rows={5}
                 className={`input-field resize-y ${errors.message ? 'text-red-400 border-red-500' : ''}`}
                 aria-invalid={!!errors.message}
+                aria-describedby={errors.message ? 'contact-message-error' : undefined}
                 required
               />
               {errors.message && (
-                <p className="mt-1 text-xs text-red-400 font-body">{errors.message}</p>
+                <p id="contact-message-error" role="alert" className="mt-1 text-xs text-red-400 font-body">{errors.message}</p>
               )}
             </div>
 

@@ -1,5 +1,7 @@
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
+from sqlalchemy import DateTime
 from sqlmodel import SQLModel, Field, Relationship
 from typing import Optional, TYPE_CHECKING
 
@@ -13,8 +15,16 @@ class SizeVariant(SQLModel, table=True):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     product_id: str = Field(foreign_key="products.id", index=True)
     size_ml: int = Field(gt=0)
-    price_pkr: float = Field(ge=0)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    # Stock is per size, not per product: a 50ml and a 100ml bottle are
+    # different physical items and sell at different rates.
+    stock_quantity: int = Field(default=0, ge=0)
+    # Money is NUMERIC(12,2), never float: binary floats cannot represent
+    # every decimal amount, and the error accumulates through sums.
+    price_pkr: Decimal = Field(max_digits=12, decimal_places=2)
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc),
+        sa_type=DateTime(timezone=True),
+    )
 
     # Relationships
     product: Optional["Product"] = Relationship(back_populates="variants")
@@ -28,12 +38,18 @@ class Product(SQLModel, table=True):
     name: str = Field(max_length=200)
     description: Optional[str] = Field(default=None)
     image_url: Optional[str] = Field(default=None)
-    stock_quantity: int = Field(default=0, ge=0)
     is_top_seller: bool = Field(default=False)
+    # Products with order history cannot be deleted without breaking the
+    # foreign key from order_line_items, so they are archived instead.
+    is_archived: bool = Field(default=False, index=True)
     cloudinary_public_id: Optional[str] = Field(default=None, unique=True)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc),
+        sa_type=DateTime(timezone=True),
+    )
     updated_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc),
+        sa_type=DateTime(timezone=True),
         sa_column_kwargs={"onupdate": lambda: datetime.now(timezone.utc)},
     )
 

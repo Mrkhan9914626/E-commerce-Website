@@ -17,9 +17,9 @@ services:
       - key: DATABASE_URL
         sync: false      # set manually in dashboard (secret)
       - key: CLOUDINARY_CLOUD_NAME
-        value: nvyfjfhb
+        sync: false      # set manually in dashboard
       - key: CLOUDINARY_API_KEY
-        value: 844262341255126
+        sync: false      # set manually in dashboard
       - key: CLOUDINARY_API_SECRET
         sync: false      # set manually (regenerate in Cloudinary console)
       - key: JWT_SECRET
@@ -32,6 +32,12 @@ services:
         value: https://alnoorperfumes.com   # Phase 0 demo: use https://al-noor-frontend.onrender.com
       - key: CART_ENCRYPTION_KEY
         sync: false      # set manually (fresh Fernet key)
+      - key: COOKIE_SECURE
+        value: true
+      - key: CORS_ORIGINS
+        value: https://alnoorperfumes.com
+      - key: ADMIN_INITIAL_PASSWORD
+        sync: false      # set manually, then change on first login
 
   - type: static
     name: al-noor-frontend

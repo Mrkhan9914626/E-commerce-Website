@@ -21,16 +21,41 @@ def create_review(
     customer_email: Optional[str] = None,
     title: Optional[str] = None,
 ) -> Review:
-    """Create a new review (auto-approved if admin-submitted, otherwise requires approval)."""
+    """Create a review. It stays hidden until an admin approves it."""
     review = Review(
         customer_name=customer_name,
         customer_email=customer_email,
         rating=rating,
         title=title,
         content=content,
-        is_approved=True,
+        is_approved=False,
     )
     session.add(review)
     session.commit()
     session.refresh(review)
     return review
+
+
+def get_all_reviews(session: Session) -> list[Review]:
+    """Return every review, pending ones first, for the moderation queue."""
+    statement = select(Review).order_by(
+        Review.is_approved, Review.created_at.desc()
+    )
+    return list(session.exec(statement).all())
+
+
+def get_review_by_id(session: Session, review_id: str) -> Optional[Review]:
+    return session.get(Review, review_id)
+
+
+def set_approval(session: Session, review: Review, approved: bool) -> Review:
+    review.is_approved = approved
+    session.add(review)
+    session.commit()
+    session.refresh(review)
+    return review
+
+
+def delete_review(session: Session, review: Review) -> None:
+    session.delete(review)
+    session.commit()

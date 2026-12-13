@@ -1,49 +1,79 @@
-from sqlmodel import Session, select, text
-from app.models.product import Product, SizeVariant
-from app.models.order import OrderLineItem
+from sqlalchemy.orm import selectinload
+from decimal import Decimal
 from typing import Optional
-from collections import defaultdict
+
+from sqlmodel import Session, func, select
+
+from app.models.order import Order, OrderLineItem, OrderStatus
+from app.models.product import Product, SizeVariant
 
 
-def get_all_products(session: Session) -> list[Product]:
-    statement = select(Product).order_by(Product.created_at.desc())
+def get_all_products(
+    session: Session,
+    include_archived: bool = False,
+    limit: int | None = None,
+    offset: int = 0,
+) -> list[Product]:
+    """List products, eager-loading variants to avoid an N+1 per product."""
+    statement = select(Product).options(selectinload(Product.variants))
+    if not include_archived:
+        statement = statement.where(Product.is_archived == False)  # noqa: E712
+    statement = statement.order_by(Product.created_at.desc()).offset(offset)
+    if limit is not None:
+        statement = statement.limit(limit)
     return list(session.exec(statement).all())
 
 
 def get_top_sellers(session: Session, limit: int = 5) -> list[Product]:
-    """Return top-selling products.
+    """Return top-selling products, variants eager-loaded.
 
     Priority:
     1. Admin-flagged (is_top_seller=True) products
-    2. Best sellers by order volume (if no admin picks)
+    2. Best sellers by order volume
     3. Newest products (fallback)
     """
-    # Priority 1: admin-flagged top sellers
+    base = select(Product).options(selectinload(Product.variants)).where(
+        Product.is_archived == False  # noqa: E712
+    )
+
     flagged = session.exec(
-        select(Product).where(Product.is_top_seller == True).limit(limit)  # noqa: E712
+        base.where(Product.is_top_seller == True).limit(limit)  # noqa: E712
     ).all()
     if flagged:
         return list(flagged)
 
-    # Priority 2: aggregate order line items by volume
-    stmt = select(
-        OrderLineItem.product_id,
-        text("SUM(quantity) as total_sold"),
-    ).group_by(OrderLineItem.product_id).order_by(text("total_sold DESC")).limit(limit)
+    # Aggregate sold quantity per product, excluding cancelled orders.
+    ranked = session.exec(
+        select(OrderLineItem.product_id, func.sum(OrderLineItem.quantity).label("sold"))
+        .join(Order, Order.id == OrderLineItem.order_id)
+        .where(Order.status != OrderStatus.CANCELLED)
+        .group_by(OrderLineItem.product_id)
+        .order_by(func.sum(OrderLineItem.quantity).desc())
+        .limit(limit)
+    ).all()
 
-    rows = session.exec(stmt).all()
-    if rows:
-        product_ids = [row[0] for row in rows if row[0]]
-        products = {p.id: p for p in session.exec(select(Product).where(Product.id.in_(product_ids))).all()}
-        return [products[pid] for pid in product_ids if pid in products]
+    if ranked:
+        product_ids = [row[0] for row in ranked if row[0]]
+        found = {
+            p.id: p
+            for p in session.exec(base.where(Product.id.in_(product_ids))).all()
+        }
+        ordered = [found[pid] for pid in product_ids if pid in found]
+        if ordered:
+            return ordered
 
-    # Priority 3: newest products
-    fallback = select(Product).order_by(Product.created_at.desc()).limit(limit)
-    return list(session.exec(fallback).all())
+    return list(session.exec(base.order_by(Product.created_at.desc()).limit(limit)).all())
 
 
 def get_product_by_id(session: Session, product_id: str) -> Optional[Product]:
     return session.get(Product, product_id)
+
+
+def count_products(session: Session, include_archived: bool = False) -> int:
+    statement = select(func.count(Product.id))
+    if not include_archived:
+        statement = statement.where(Product.is_archived == False)  # noqa: E712
+    return int(session.exec(statement).one())
 
 
 def create_product(
@@ -51,7 +81,6 @@ def create_product(
     name: str,
     description: Optional[str] = None,
     image_url: Optional[str] = None,
-    stock_quantity: int = 0,
     cloudinary_public_id: Optional[str] = None,
     variants_data: Optional[list[dict]] = None,
 ) -> Product:
@@ -59,7 +88,6 @@ def create_product(
         name=name,
         description=description,
         image_url=image_url,
-        stock_quantity=stock_quantity,
         cloudinary_public_id=cloudinary_public_id,
     )
     session.add(product)
@@ -69,8 +97,9 @@ def create_product(
         for v in variants_data:
             variant = SizeVariant(
                 product_id=product.id,
-                size_ml=v["size_ml"],
-                price_pkr=v["price_pkr"],
+                size_ml=int(v["size_ml"]),
+                price_pkr=Decimal(str(v["price_pkr"])),
+                stock_quantity=int(v.get("stock_quantity", 0)),
             )
             session.add(variant)
 
@@ -84,7 +113,6 @@ def update_product(
     product: Product,
     name: Optional[str] = None,
     description: Optional[str] = None,
-    stock_quantity: Optional[int] = None,
     is_top_seller: Optional[bool] = None,
     variants_data: Optional[list[dict]] = None,
 ) -> Product:
@@ -92,55 +120,107 @@ def update_product(
         product.name = name
     if description is not None:
         product.description = description
-    if stock_quantity is not None:
-        product.stock_quantity = stock_quantity
     if is_top_seller is not None:
         product.is_top_seller = is_top_seller
 
     if variants_data is not None:
-        # Update existing variants in-place so UUIDs stay the same.
-        # This avoids breaking the FK constraint on order_line_items.size_variant_id
-        # which references existing SizeVariant rows.
-        existing_variants = session.exec(
-            select(SizeVariant).where(SizeVariant.product_id == product.id)
-        ).all()
-
-        # Match by index — update prices on existing variants, add new ones if needed
-        for i, v_data in enumerate(variants_data):
-            if i < len(existing_variants):
-                existing_variants[i].size_ml = v_data["size_ml"]
-                existing_variants[i].price_pkr = v_data["price_pkr"]
-            else:
-                variant = SizeVariant(
-                    product_id=product.id,
-                    size_ml=v_data["size_ml"],
-                    price_pkr=v_data["price_pkr"],
-                )
-                session.add(variant)
-
-        # Remove *only* variants at the tail that are no longer present,
-        # but only if they aren't referenced by an order line item.
-        extra = existing_variants[len(variants_data):]
-        for v in extra:
-            in_use = session.exec(
-                select(OrderLineItem).where(OrderLineItem.size_variant_id == v.id).limit(1)
-            ).first()
-            if in_use is None:
-                session.delete(v)
-            else:
-                # Don't delete — leave orphaned variant rows; they will still
-                # satisfy the FK for historical orders even though the UI can't
-                # select them for new purchases. The product form can show a
-                # "some variants cannot be removed (in use by orders)" message.
-                pass
-
-        session.flush()
+        _sync_variants(session, product, variants_data)
 
     session.commit()
     session.refresh(product)
     return product
 
 
+class StaleStockError(ValueError):
+    pass
+
+
+def _sync_variants(session: Session, product: Product, variants_data: list[dict]) -> None:
+    """Reconcile a product's variants against the submitted list.
+
+    Matching is by variant id, never by list position. The previous index-based
+    approach ran against an unordered query, so re-ordering variants in the UI
+    (or Postgres simply returning rows in a different order after an update)
+    could move a price onto the wrong size.
+    """
+    existing = {
+        v.id: v
+        for v in session.exec(
+            select(SizeVariant).where(SizeVariant.product_id == product.id)
+            .with_for_update().execution_options(populate_existing=True)
+        ).all()
+    }
+    submitted_ids: set[str] = set()
+
+    for data in variants_data:
+        try:
+            size_ml = int(data["size_ml"])
+            price_pkr = Decimal(str(data["price_pkr"]))
+            stock_quantity = data.get("stock_quantity")
+            if stock_quantity is not None:
+                stock_quantity = int(stock_quantity)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(
+                "Each variant needs a numeric size_ml and price_pkr."
+            ) from exc
+        if size_ml <= 0 or price_pkr < 0 or (stock_quantity is not None and stock_quantity < 0):
+            raise ValueError(
+                "Variant size must be positive; price and stock cannot be negative."
+            )
+
+        variant_id = data.get("id")
+        if variant_id and variant_id in existing:
+            variant = existing[variant_id]
+            if stock_quantity is not None and stock_quantity != variant.stock_quantity:
+                if data.get("expected_stock_quantity") != variant.stock_quantity:
+                    raise StaleStockError("Stock changed since this product was opened. Reload and try again.")
+            variant.size_ml = size_ml
+            variant.price_pkr = price_pkr
+            if stock_quantity is not None:
+                variant.stock_quantity = stock_quantity
+            session.add(variant)
+            submitted_ids.add(variant_id)
+        else:
+            session.add(
+                SizeVariant(
+                    product_id=product.id,
+                    size_ml=size_ml,
+                    price_pkr=price_pkr,
+                    stock_quantity=stock_quantity if stock_quantity is not None else 0,
+                )
+            )
+
+    # Remove variants the admin dropped, unless an order references them —
+    # those rows must survive to satisfy the FK on historical line items.
+    for variant_id, variant in existing.items():
+        if variant_id in submitted_ids:
+            continue
+        in_use = session.exec(
+            select(OrderLineItem).where(OrderLineItem.size_variant_id == variant_id).limit(1)
+        ).first()
+        if in_use is None:
+            session.delete(variant)
+
+    session.flush()
+
+
+def product_has_order_history(session: Session, product: Product) -> bool:
+    return (
+        session.exec(
+            select(OrderLineItem).where(OrderLineItem.product_id == product.id).limit(1)
+        ).first()
+        is not None
+    )
+
+
 def delete_product(session: Session, product: Product) -> None:
+    """Delete a product outright. Only safe with no order history."""
     session.delete(product)
+    session.commit()
+
+
+def archive_product(session: Session, product: Product) -> None:
+    """Hide a product from the storefront while preserving order history."""
+    product.is_archived = True
+    session.add(product)
     session.commit()

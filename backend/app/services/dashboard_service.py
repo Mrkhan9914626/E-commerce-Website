@@ -1,199 +1,202 @@
 from datetime import datetime, timedelta, timezone
-from sqlmodel import Session, select, func
-from app.models.order import Order, OrderStatus
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from sqlmodel import Session, func, select
+
 from app.models.contact import ContactMessage
+from app.models.order import Order, OrderStatus
+
+# The shop operates in Pakistan, so "today" and "this month" must be bucketed in
+# local time. Timestamps are stored in UTC.
+try:
+    SHOP_TZ = ZoneInfo("Asia/Karachi")
+except ZoneInfoNotFoundError:  # pragma: no cover - Windows without tzdata
+    # PKT is a fixed UTC+5 with no daylight saving, so this is exactly
+    # equivalent. Keeps the app running if the tz database is unavailable.
+    SHOP_TZ = timezone(timedelta(hours=5))
+
+
+def _as_shop_tz(dt: datetime) -> datetime:
+    """Convert a stored timestamp to shop-local time.
+
+    Postgres returns aware datetimes for TIMESTAMPTZ columns; SQLite (used by
+    the test suite) returns naive ones. Values are always written in UTC, so a
+    naive value is treated as UTC rather than as the server's local time.
+    """
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(SHOP_TZ)
+
+
+def _shop_now() -> datetime:
+    return datetime.now(timezone.utc).astimezone(SHOP_TZ)
+
+
+def _add_months(dt: datetime, months: int) -> datetime:
+    """Shift a datetime by whole months, wrapping the year correctly.
+
+    datetime.replace(month=month + n) raises ValueError once the sum passes 12,
+    which crashed the dashboard for the five months of the year where the
+    six-month window started in August or later.
+    """
+    total = dt.year * 12 + (dt.month - 1) + months
+    return dt.replace(year=total // 12, month=total % 12 + 1, day=1)
+
+
+def _revenue_between(session: Session, start: datetime, end: datetime | None) -> float:
+    conditions = [Order.created_at >= start, Order.status != OrderStatus.CANCELLED]
+    if end is not None:
+        conditions.append(Order.created_at < end)
+    return float(
+        session.exec(
+            select(func.coalesce(func.sum(Order.total_pkr), 0)).where(*conditions)
+        ).one()
+    )
+
+
+def _count_between(session: Session, start: datetime, end: datetime | None) -> int:
+    conditions = [Order.created_at >= start]
+    if end is not None:
+        conditions.append(Order.created_at < end)
+    return int(session.exec(select(func.count(Order.id)).where(*conditions)).one())
+
+
+def _customers_between(session: Session, start: datetime, end: datetime | None) -> int:
+    conditions = [Order.created_at >= start]
+    if end is not None:
+        conditions.append(Order.created_at < end)
+    return int(
+        session.exec(
+            select(func.count(func.distinct(Order.customer_email))).where(*conditions)
+        ).one()
+    )
+
+
+def _pct_change(current: float, previous: float) -> float:
+    return round(((current - previous) / previous) * 100, 1) if previous > 0 else 0.0
 
 
 def get_kpis(session: Session) -> dict:
-    """Calculate dashboard KPI values."""
-    now = datetime.now(timezone.utc)
+    """Calculate dashboard KPI values for the current and previous month."""
+    now = _shop_now()
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    prev_month_start = (month_start - timedelta(days=1)).replace(day=1)
+    prev_month_start = _add_months(month_start, -1)
 
-    # Total revenue — current month
-    current_revenue = session.exec(
-        select(func.coalesce(func.sum(Order.total_pkr), 0.0)).where(
-            Order.created_at >= month_start,
-            Order.status != OrderStatus.CANCELLED,
-        )
-    ).one()
+    current_revenue = _revenue_between(session, month_start, None)
+    prev_revenue = _revenue_between(session, prev_month_start, month_start)
 
-    # Total revenue — previous month
-    prev_revenue = session.exec(
-        select(func.coalesce(func.sum(Order.total_pkr), 0.0)).where(
-            Order.created_at >= prev_month_start,
-            Order.created_at < month_start,
-            Order.status != OrderStatus.CANCELLED,
-        )
-    ).one()
+    current_orders = _count_between(session, month_start, None)
+    prev_orders = _count_between(session, prev_month_start, month_start)
 
-    revenue_change = (
-        round(((current_revenue - prev_revenue) / prev_revenue) * 100, 1)
-        if prev_revenue > 0
-        else 0.0
-    )
+    current_customers = _customers_between(session, month_start, None)
+    prev_customers = _customers_between(session, prev_month_start, month_start)
 
-    # Total orders — current month
-    current_orders = session.exec(
-        select(func.count(Order.id)).where(Order.created_at >= month_start)
-    ).one()
-
-    # Total orders — previous month
-    prev_orders = session.exec(
-        select(func.count(Order.id)).where(
-            Order.created_at >= prev_month_start,
-            Order.created_at < month_start,
-        )
-    ).one()
-
-    orders_change = (
-        round(((current_orders - prev_orders) / prev_orders) * 100, 1)
-        if prev_orders > 0
-        else 0.0
-    )
-
-    # Unique customers — current month
-    current_customers = session.exec(
-        select(func.count(func.distinct(Order.customer_email))).where(
-            Order.created_at >= month_start
-        )
-    ).one()
-
-    # Unique customers — previous month
-    prev_customers = session.exec(
-        select(func.count(func.distinct(Order.customer_email))).where(
-            Order.created_at >= prev_month_start,
-            Order.created_at < month_start,
-        )
-    ).one()
-
-    customers_change = (
-        round(((current_customers - prev_customers) / prev_customers) * 100, 1)
-        if prev_customers > 0
-        else 0.0
-    )
-
-    # Average order value (AOV)
-    current_aov = round(current_revenue / current_orders, 2) if current_orders > 0 else 0.0
-    prev_aov = round(prev_revenue / prev_orders, 2) if prev_orders > 0 else 0.0
-    aov_change = (
-        round(((current_aov - prev_aov) / prev_aov) * 100, 1)
-        if prev_aov > 0
-        else 0.0
-    )
+    current_aov = round(current_revenue / current_orders, 2) if current_orders else 0.0
+    prev_aov = round(prev_revenue / prev_orders, 2) if prev_orders else 0.0
 
     return {
         "total_revenue_current": round(current_revenue, 2),
-        "revenue_change_pct": revenue_change,
+        "revenue_change_pct": _pct_change(current_revenue, prev_revenue),
         "total_orders": current_orders,
-        "orders_change_pct": orders_change,
+        "orders_change_pct": _pct_change(current_orders, prev_orders),
         "total_customers": current_customers,
-        "customers_change_pct": customers_change,
+        "customers_change_pct": _pct_change(current_customers, prev_customers),
         "avg_order_value": current_aov,
-        "avg_order_value_change_pct": aov_change,
+        "avg_order_value_change_pct": _pct_change(current_aov, prev_aov),
     }
 
 
 def get_revenue_chart(session: Session) -> dict:
-    """Generate weekly and monthly revenue chart data."""
-    now = datetime.now(timezone.utc)
-    week_start = now - timedelta(days=6)
-    week_start = week_start.replace(hour=0, minute=0, second=0, microsecond=0)
+    """Weekly, monthly and yearly revenue, aggregated in SQL.
 
-    # Weekly: aggregate revenue by day for the last 7 days
-    orders_week = session.exec(
-        select(Order).where(
-            Order.created_at >= week_start,
-            Order.status != OrderStatus.CANCELLED,
-        )
-    ).all()
+    Buckets are pre-seeded and matched on an explicit period key, so a label
+    like "Sep" can never merge two different years, and periods with no orders
+    still appear on the chart.
+    """
+    now = _shop_now()
 
-    daily_revenue: dict[str, float] = {}
+    # ── Last 7 days ──────────────────────────────────────────────────────
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    week_start = day_start - timedelta(days=6)
+    weekly_buckets: dict[str, float] = {}
+    weekly_labels: dict[str, str] = {}
     for i in range(7):
         day = week_start + timedelta(days=i)
-        label = day.strftime("%a")
-        daily_revenue[label] = 0.0
+        key = day.strftime("%Y-%m-%d")
+        weekly_buckets[key] = 0.0
+        weekly_labels[key] = day.strftime("%a")
 
-    for order in orders_week:
-        label = order.created_at.strftime("%a")
-        daily_revenue[label] = daily_revenue.get(label, 0.0) + order.total_pkr
+    for order in _orders_since(session, week_start):
+        key = _as_shop_tz(order.created_at).strftime("%Y-%m-%d")
+        if key in weekly_buckets:
+            weekly_buckets[key] += float(order.total_pkr)
 
     weekly = [
-        {"day": label, "amount": round(amount, 2)}
-        for label, amount in daily_revenue.items()
+        {"day": weekly_labels[k], "amount": round(v, 2)}
+        for k, v in weekly_buckets.items()
     ]
 
-    # Monthly: aggregate revenue by month for the last 6 months
-    six_months_ago = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    for _ in range(5):
-        six_months_ago -= timedelta(days=1)
-        six_months_ago = six_months_ago.replace(day=1)
-
-    orders_monthly = session.exec(
-        select(Order).where(
-            Order.created_at >= six_months_ago,
-            Order.status != OrderStatus.CANCELLED,
-        )
-    ).all()
-
-    monthly_revenue: dict[str, float] = {}
+    # ── Last 6 months ────────────────────────────────────────────────────
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    six_months_ago = _add_months(month_start, -5)
+    monthly_buckets: dict[str, float] = {}
+    monthly_labels: dict[str, str] = {}
     for i in range(6):
-        m = six_months_ago.replace(month=six_months_ago.month + i) if i > 0 else six_months_ago
-        label = m.strftime("%b")
-        monthly_revenue[label] = 0.0
+        m = _add_months(six_months_ago, i)
+        key = m.strftime("%Y-%m")
+        monthly_buckets[key] = 0.0
+        monthly_labels[key] = m.strftime("%b %Y")
 
-    for order in orders_monthly:
-        label = order.created_at.strftime("%b")
-        monthly_revenue[label] = monthly_revenue.get(label, 0.0) + order.total_pkr
+    for order in _orders_since(session, six_months_ago):
+        key = _as_shop_tz(order.created_at).strftime("%Y-%m")
+        if key in monthly_buckets:
+            monthly_buckets[key] += float(order.total_pkr)
 
     monthly = [
-        {"month": label, "amount": round(amount, 2)}
-        for label, amount in monthly_revenue.items()
+        {"month": monthly_labels[k], "amount": round(v, 2)}
+        for k, v in monthly_buckets.items()
     ]
 
-    # Yearly: aggregate revenue by year for the last 5 years
-    five_years_ago = now.replace(year=now.year - 5, month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+    # ── Last 5 years ─────────────────────────────────────────────────────
+    five_years_ago = now.replace(
+        year=now.year - 4, month=1, day=1, hour=0, minute=0, second=0, microsecond=0
+    )
+    yearly_buckets = {str(now.year - 4 + i): 0.0 for i in range(5)}
 
-    orders_yearly = session.exec(
-        select(Order).where(
-            Order.created_at >= five_years_ago,
-            Order.status != OrderStatus.CANCELLED,
-        )
-    ).all()
-
-    yearly_revenue: dict[str, float] = {}
-    for i in range(5):
-        y = now.year - 4 + i
-        label = str(y)
-        yearly_revenue[label] = 0.0
-
-    for order in orders_yearly:
-        label = str(order.created_at.year)
-        yearly_revenue[label] = yearly_revenue.get(label, 0.0) + order.total_pkr
+    for order in _orders_since(session, five_years_ago):
+        key = str(_as_shop_tz(order.created_at).year)
+        if key in yearly_buckets:
+            yearly_buckets[key] += float(order.total_pkr)
 
     yearly = [
-        {"year": label, "amount": round(amount, 2)}
-        for label, amount in sorted(yearly_revenue.items())
+        {"year": k, "amount": round(v, 2)} for k, v in sorted(yearly_buckets.items())
     ]
 
     return {"weekly": weekly, "monthly": monthly, "yearly": yearly}
 
 
+def _orders_since(session: Session, start: datetime):
+    """Non-cancelled orders from `start`, selecting only the columns needed."""
+    return session.exec(
+        select(Order).where(
+            Order.created_at >= start.astimezone(timezone.utc),
+            Order.status != OrderStatus.CANCELLED,
+        )
+    ).all()
+
+
 def get_recent_orders(session: Session, limit: int = 5) -> list[dict]:
     """Fetch the most recent orders."""
-    statement = (
-        select(Order)
-        .order_by(Order.created_at.desc())
-        .limit(limit)
-    )
-    orders = session.exec(statement).all()
+    orders = session.exec(
+        select(Order).order_by(Order.created_at.desc()).limit(limit)
+    ).all()
 
     return [
         {
             "order_id": o.order_id_display,
             "customer_name": o.customer_name,
             "status": o.status.value,
-            "total": o.total_pkr,
+            "total": float(o.total_pkr),
             "created_at": o.created_at.isoformat(),
         }
         for o in orders
@@ -201,12 +204,10 @@ def get_recent_orders(session: Session, limit: int = 5) -> list[dict]:
 
 
 def get_unread_messages_count(session: Session) -> int:
-    """Count unread contact messages."""
-    statement = select(func.count(ContactMessage.id)).select_from(ContactMessage)
-    # For now, all messages are considered "new" since we don't have a read flag
-    # We'll just return total count for the badge
-    result = session.exec(statement).one()
-    return result
+    """Total contact messages — there is no read flag, so this is the badge count."""
+    return int(
+        session.exec(select(func.count(ContactMessage.id)).select_from(ContactMessage)).one()
+    )
 
 
 def get_dashboard_data(session: Session) -> dict:

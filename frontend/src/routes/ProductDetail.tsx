@@ -42,6 +42,13 @@ const ProductDetail = () => {
     fetchProduct();
   }, [fetchProduct]);
 
+  // Clears itself, and clears the timer if the page unmounts first.
+  useEffect(() => {
+    if (!addSuccess) return;
+    const timer = setTimeout(() => setAddSuccess(false), 2000);
+    return () => clearTimeout(timer);
+  }, [addSuccess]);
+
   const handleAddToCart = async () => {
     if (!product || !selectedVariant) return;
     setAddingToCart(true);
@@ -50,7 +57,6 @@ const ProductDetail = () => {
     try {
       await addToCart(product.id, selectedVariant.id);
       setAddSuccess(true);
-      setTimeout(() => setAddSuccess(false), 2000);
     } catch (err) {
       if (err instanceof api.ApiError) {
         setAddToCartError(err.message);
@@ -66,7 +72,9 @@ const ProductDetail = () => {
   if (error) return <div className="mx-auto max-w-7xl px-4 py-8"><ErrorMessage message={error} onRetry={fetchProduct} /></div>;
   if (!product) return <div className="mx-auto max-w-7xl px-4 py-8"><ErrorMessage message="Product not found" /></div>;
 
-  const outOfStock = product.stock_quantity === 0;
+  // Availability is per size now: the button reflects the selected variant,
+  // falling back to the product as a whole before one is chosen.
+  const outOfStock = selectedVariant ? !selectedVariant.in_stock : !product.in_stock;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -103,7 +111,15 @@ const ProductDetail = () => {
           </h1>
 
           <p className="mb-3 text-sm text-muted font-body">
-            Stock: {product.stock_quantity > 0 ? `${product.stock_quantity} units available` : 'Out of Stock'}
+            {selectedVariant
+              ? selectedVariant.in_stock
+                ? selectedVariant.low_stock
+                  ? 'Only a few left in this size'
+                  : 'In stock'
+                : 'This size is sold out'
+              : product.in_stock
+                ? 'In stock'
+                : 'Out of Stock'}
           </p>
 
           {product.description && (
@@ -117,7 +133,6 @@ const ProductDetail = () => {
             <SizeVariantSelector
               variants={product.variants}
               selectedVariantId={selectedVariant?.id ?? null}
-              stockQuantity={product.stock_quantity}
               onSelect={setSelectedVariant}
             />
           </div>

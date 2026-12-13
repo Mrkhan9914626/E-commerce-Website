@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
@@ -8,21 +9,24 @@ import * as api from '../services/api';
 import type { OrderDetail } from '../services/api';
 
 const OrderLookup = () => {
-  const [orderId, setOrderId] = useState('');
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const [orderId, setOrderId] = useState(params.get('orderId') ?? '');
+  const [token, setToken] = useState(params.get('token') ?? '');
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orderId.trim()) return;
+    if (!orderId.trim() || !token.trim()) return;
 
     setLoading(true);
     setError(null);
     setOrder(null);
 
     try {
-      const result = await api.lookupOrder(orderId.trim());
+      const result = await api.lookupOrder(orderId.trim(), token.trim());
       setOrder(result);
     } catch (err) {
       if (err instanceof api.ApiError) {
@@ -47,7 +51,7 @@ const OrderLookup = () => {
         </p>
         <h1 className="mb-3 font-display text-display-2 font-semibold text-cream">Track Your Order</h1>
         <p className="text-muted font-body font-light">
-          Enter your Order ID (e.g., ANP-7X3K2F9R) to check your order status.
+          Enter your Order ID and tracking token from your confirmation link.
         </p>
       </div>
 
@@ -60,7 +64,13 @@ const OrderLookup = () => {
             onChange={(e) => setOrderId(e.target.value.toUpperCase())}
             className="text-center font-mono text-lg tracking-wider"
           />
-          <Button type="submit" disabled={loading || !orderId.trim()} loading={loading} className="shrink-0">
+          <Input
+            placeholder="Tracking token"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            className="text-center font-mono"
+          />
+          <Button type="submit" disabled={loading || !orderId.trim() || !token.trim()} loading={loading} className="shrink-0">
             Search
           </Button>
         </div>

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
@@ -8,7 +8,7 @@ import * as api from '../../services/api';
 
 const ChangePassword = () => {
   const navigate = useNavigate();
-  const { admin, isAuthenticated, loading: authLoading } = useAdmin();
+  const { admin, checkSession } = useAdmin();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -17,8 +17,14 @@ const ChangePassword = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  if (authLoading) return <AdminLayout><div /></AdminLayout>;
-  if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
+
+  // Show the confirmation briefly, then move on. Cleaning up the timer stops
+  // a late navigate() firing after the component has gone.
+  useEffect(() => {
+    if (!success) return;
+    const timer = setTimeout(() => navigate('/admin', { replace: true }), 1500);
+    return () => clearTimeout(timer);
+  }, [success, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,8 +58,11 @@ const ChangePassword = () => {
         new_password: newPassword,
         new_username: newUsername.trim() !== admin?.username ? newUsername.trim() : undefined,
       });
+      // Refresh the session before navigating: the guard reads
+      // must_change_password from context, and a stale `true` would bounce the
+      // admin straight back to this form.
+      await checkSession();
       setSuccess(true);
-      setTimeout(() => navigate('/admin', { replace: true }), 1500);
     } catch (err) {
       if (err instanceof api.ApiError) {
         setError(err.message);

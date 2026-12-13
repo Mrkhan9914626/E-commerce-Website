@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
+from fastapi import APIRouter, HTTPException, status, Request, Response
 from sqlmodel import select
 from pwdlib import PasswordHash
 from app.db import SessionDep
 from app.auth.jwt import create_access_token, create_refresh_token, verify_token
-from app.auth.dependencies import get_current_admin, AdminDep
+from app.auth.dependencies import AdminDep
 from app.schemas.admin import (
     AdminLoginRequest,
     AdminLoginResponse,
@@ -13,10 +13,35 @@ from app.schemas.admin import (
 )
 from app.schemas.error import ErrorResponse
 from app.models.admin import Admin
+from app.config import settings
 
 password_hash = PasswordHash.recommended()
 
 router = APIRouter(tags=["Admin Auth"])
+
+
+def _set_auth_cookies(response: Response, admin: Admin) -> None:
+    """Issue access + refresh cookies for the given admin."""
+    claims = {"sub": admin.id, "tv": admin.token_version}
+    response.set_cookie(
+        key="access_token",
+        value=create_access_token(data=claims),
+        max_age=settings.jwt_access_token_expire_minutes * 60,
+        httponly=True,
+        samesite=settings.cookie_samesite,
+        secure=settings.cookie_secure,
+        path="/",
+    )
+    response.set_cookie(
+        key="refresh_token",
+        value=create_refresh_token(data=claims),
+        max_age=settings.jwt_refresh_token_expire_days * 24 * 60 * 60,
+        httponly=True,
+        samesite=settings.cookie_samesite,
+        secure=settings.cookie_secure,
+        path="/",
+    )
+
 
 
 @router.post(
@@ -49,29 +74,7 @@ def admin_login(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Generate tokens
-    access_token = create_access_token(data={"sub": admin.id})
-    refresh_token = create_refresh_token(data={"sub": admin.id})
-
-    # Set HTTP-only cookies
-    response.set_cookie(
-        key="access_token",
-        value=access_token,
-        max_age=15 * 60,  # 15 minutes
-        httponly=True,
-        samesite="lax",
-        secure=False,  # Set True in production
-        path="/",
-    )
-    response.set_cookie(
-        key="refresh_token",
-        value=refresh_token,
-        max_age=7 * 24 * 60 * 60,  # 7 days
-        httponly=True,
-        samesite="lax",
-        secure=False,
-        path="/",
-    )
+    _set_auth_cookies(response, admin)
 
     return AdminLoginResponse(
         message="Login successful",
@@ -86,7 +89,7 @@ def admin_login(
         401: {"model": ErrorResponse, "description": "Invalid or expired refresh token"},
     },
 )
-def refresh_token(request: Request, response: Response):
+def refresh_token(request: Request, response: Response, session: SessionDep):
     """Refresh admin access token using the refresh token cookie."""
     refresh_token_cookie = request.cookies.get("refresh_token")
     if not refresh_token_cookie:
@@ -112,16 +115,29 @@ def refresh_token(request: Request, response: Response):
             },
         )
 
-    admin_id = payload.get("sub")
-    new_access_token = create_access_token(data={"sub": admin_id})
+    admin = session.get(Admin, payload.get("sub"))
+    if admin is None or payload.get("tv") != admin.token_version:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={
+                "error": {
+                    "code": "TOKEN_REVOKED",
+                    "message": "This session has ended. Please log in again.",
+                }
+            },
+        )
+
+    new_access_token = create_access_token(
+        data={"sub": admin.id, "tv": admin.token_version}
+    )
 
     response.set_cookie(
         key="access_token",
         value=new_access_token,
-        max_age=15 * 60,
+        max_age=settings.jwt_access_token_expire_minutes * 60,
         httponly=True,
-        samesite="lax",
-        secure=False,
+        samesite=settings.cookie_samesite,
+        secure=settings.cookie_secure,
         path="/",
     )
 
@@ -137,6 +153,7 @@ def refresh_token(request: Request, response: Response):
     },
 )
 def change_password(
+    response: Response,
     data: ChangePasswordRequest,
     session: SessionDep,
     admin: AdminDep,
@@ -166,6 +183,12 @@ def change_password(
             },
         )
 
+    if password_hash.verify(data.new_password, admin.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"error": {"code": "BAD_REQUEST", "message": "New password must differ from the current password."}},
+        )
+
     # Check for username uniqueness if changing
     if data.new_username and data.new_username != admin.username:
         existing = session.exec(
@@ -185,8 +208,15 @@ def change_password(
 
     admin.password_hash = password_hash.hash(data.new_password)
     admin.must_change_password = False
+    # Any session opened with the old password stops working immediately.
+    admin.token_version += 1
     session.commit()
     session.refresh(admin)
+
+    # Bumping the version killed every existing token, including this request's.
+    # Re-issue for the current session so changing a password does not log the
+    # admin out of the browser they are sitting in — other sessions stay dead.
+    _set_auth_cookies(response, admin)
 
     return AdminProfile(
         id=admin.id,
@@ -196,8 +226,15 @@ def change_password(
 
 
 @router.post("/api/admin/logout")
-def admin_logout(response: Response):
-    """Admin logout. Clears auth cookies."""
+def admin_logout(response: Response, session: SessionDep, admin: AdminDep):
+    """Admin logout. Clears cookies and invalidates the issued tokens.
+
+    Clearing the cookie alone left the JWT valid for its full lifetime — up to
+    seven days for the refresh token.
+    """
+    admin.token_version += 1
+    session.add(admin)
+    session.commit()
     response.delete_cookie("access_token", path="/")
     response.delete_cookie("refresh_token", path="/")
     return {"message": "Logged out successfully"}

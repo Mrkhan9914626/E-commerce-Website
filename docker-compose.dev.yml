@@ -1,0 +1,42 @@
+# Local development database.
+#
+#   docker compose -f docker-compose.dev.yml up -d
+#   docker compose -f docker-compose.dev.yml down        # stop, keep data
+#   docker compose -f docker-compose.dev.yml down -v     # stop and wipe data
+#
+# Defaults match the DATABASE_URL already in backend/.env, so nothing else
+# needs configuring. Override them by exporting POSTGRES_* before `up`.
+#
+# This is a throwaway dev database on localhost only. Never point production at
+# it, and never reuse these credentials anywhere real.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: alnoor-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-alnoor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alnoor}
+      POSTGRES_DB: ${POSTGRES_DB:-alnoor_perfumes}
+      # Postgres stores timestamps in UTC; the app converts to Asia/Karachi
+      # when it reports. Pinning this keeps the container matching production.
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      # Bound to loopback so the database is not reachable from the network.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - alnoor_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # `docker compose up --wait` blocks until this passes, so migrations
+      # never race the server's first startup.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-alnoor} -d ${POSTGRES_DB:-alnoor_perfumes}"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  alnoor_pgdata:
+    name: alnoor_pgdata

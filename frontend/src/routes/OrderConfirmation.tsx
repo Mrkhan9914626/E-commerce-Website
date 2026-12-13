@@ -1,25 +1,87 @@
-import { useState, useEffect } from 'react';
-import { useLocation, Link, Navigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useLocation, useParams, Link, Navigate } from 'react-router-dom';
 
 import OrderStatusBadge from '../components/order/OrderStatusBadge';
+import LoadingSpinner from '../components/ui/LoadingSpinner';
+import ErrorMessage from '../components/ui/ErrorMessage';
 import { useCart } from '../hooks/useCart';
+import * as api from '../services/api';
 import type { OrderConfirmation as OrderConfirmationType } from '../services/api';
 
+/**
+ * Reachable two ways:
+ *   /order-confirmation/:orderId  — canonical, survives a refresh or a share
+ *   /order-confirmation           — the redirect straight after checkout,
+ *                                   which carries the order in router state
+ *
+ * Previously it was state-only, so refreshing the page lost the order — and
+ * with it the only record the customer had of their order ID.
+ */
 const OrderConfirmation = () => {
   const location = useLocation();
+  const { orderId } = useParams<{ orderId?: string }>();
   const { clearCart } = useCart();
-  const order = (location.state as { order?: OrderConfirmationType })?.order;
+  const passedOrder = (location.state as { order?: OrderConfirmationType })?.order;
+  const token = new URLSearchParams(location.search).get('token') ?? passedOrder?.tracking_token;
 
+  const [order, setOrder] = useState<OrderConfirmationType | null>(passedOrder ?? null);
+  const [loading, setLoading] = useState(!passedOrder && !!orderId && !!token);
+  const [loadError, setLoadError] = useState<string | null>(orderId && !token && !passedOrder ? 'Use the private tracking link from your confirmation email to view this order.' : null);
   const [copied, setCopied] = useState(false);
 
-  // Clear cart on mount if we have an order
-  useEffect(() => {
-    if (order) {
-      clearCart();
+  const fetchOrder = useCallback(async () => {
+    if (!orderId || !token) return;
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const detail = await api.lookupOrder(orderId, token);
+      setOrder({
+        order_id: detail.order_id,
+        tracking_token: token,
+        status: detail.status,
+        total_pkr: detail.total_pkr,
+        customer_name: detail.customer_name,
+        customer_email: detail.customer_email,
+        delivery_address: detail.delivery_address,
+        payment_method: 'Cash on Delivery',
+        line_items: detail.line_items,
+      });
+    } catch (err) {
+      setLoadError(
+        err instanceof api.ApiError ? err.message : 'Could not load this order.',
+      );
+    } finally {
+      setLoading(false);
     }
-  }, [order, clearCart]);
+  }, [orderId, token]);
 
-  // Guard: no order data — redirect to home
+  useEffect(() => {
+    if (!passedOrder && orderId && token) fetchOrder();
+  }, [passedOrder, orderId, token, fetchOrder]);
+
+  // Clear the cart once, when arriving fresh from checkout.
+  useEffect(() => {
+    if (passedOrder) clearCart();
+  }, [passedOrder, clearCart]);
+
+  // Copy feedback resets on a timer; clear it if the page unmounts first.
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  if (loading) return <LoadingSpinner className="py-20" />;
+
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-12">
+        <ErrorMessage message={loadError} onRetry={fetchOrder} />
+      </div>
+    );
+  }
+
+  // No id in the URL and nothing in router state — nothing to show.
   if (!order) {
     return <Navigate to="/" replace />;
   }
@@ -28,7 +90,6 @@ const OrderConfirmation = () => {
     try {
       await navigator.clipboard.writeText(order.order_id);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard API not available — fallback
       const textArea = document.createElement('textarea');
@@ -38,7 +99,6 @@ const OrderConfirmation = () => {
       document.execCommand('copy');
       document.body.removeChild(textArea);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -176,7 +236,7 @@ const OrderConfirmation = () => {
         <Link to="/" className="btn-primary py-3 px-8 text-sm text-center">
           Back to Home
         </Link>
-        <Link to="/order-lookup" className="btn-secondary py-3 px-8 text-sm text-center">
+        <Link to={`/order-lookup?orderId=${encodeURIComponent(order.order_id)}&token=${encodeURIComponent(order.tracking_token)}`} className="btn-secondary py-3 px-8 text-sm text-center">
           Track Order
         </Link>
       </div>

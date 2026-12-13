@@ -47,5 +47,6 @@ def client_fixture(session: Session):
 
     app.dependency_overrides[get_session] = get_session_override
     client = TestClient(app)
+    client.headers["Origin"] = "http://testserver"
     yield client
     app.dependency_overrides.clear()

@@ -26,4 +26,9 @@ General: Follow standard conventions
 
 
 <!-- MANUAL ADDITIONS START -->
+
+## Web Search
+
+When online search is needed, always use the Tavily MCP server (tavily_search / tavily_research / tavily_extract / tavily_crawl / tavily_map) instead of the built-in WebSearch tool.
+
 <!-- MANUAL ADDITIONS END -->

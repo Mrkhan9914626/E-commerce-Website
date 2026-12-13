@@ -1,44 +1,58 @@
-from sqlmodel import Session, select
+from sqlalchemy import case
+from sqlmodel import Session, func, select
+
 from app.models.order import Order, OrderStatus
 
 
 def get_frequent_customers(session: Session, min_orders: int) -> list[dict]:
-    """Return customers with at least `min_orders` orders, sorted by order count desc.
+    """Customers with at least `min_orders` orders, most frequent first.
 
-    Each customer is identified by their email. Name and phone are taken from their
-    most recent order (orders are fetched newest-first, so the first encounter wins).
+    Aggregated in SQL rather than by loading every order into Python. Customers
+    are identified by email; name and phone come from their most recent order.
+    Cancelled orders count toward order volume but not toward spend.
     """
-    # Fetch all orders sorted by most recent first
-    statement = select(Order).order_by(Order.created_at.desc())
-    orders = session.exec(statement).all()
+    spend = func.sum(
+        case((Order.status != OrderStatus.CANCELLED, Order.total_pkr), else_=0)
+    )
 
-    # Aggregate by customer email in Python
-    groups: dict[str, dict] = {}
+    rows = session.exec(
+        select(
+            Order.customer_email,
+            func.count(Order.id).label("total_orders"),
+            spend.label("total_spent"),
+            func.max(Order.created_at).label("last_order_date"),
+        )
+        .group_by(Order.customer_email)
+        .having(func.count(Order.id) >= min_orders)
+        .order_by(func.count(Order.id).desc(), spend.desc())
+    ).all()
 
-    for order in orders:
-        email = order.customer_email
-        if email not in groups:
-            groups[email] = {
-                "customer_name": order.customer_name,
-                "customer_email": email,
-                "customer_phone": order.customer_phone,
-                "total_orders": 0,
-                "total_spent_pkr": 0.0,
-                "last_order_date": order.created_at,
-            }
-        groups[email]["total_orders"] += 1
-        if order.status != OrderStatus.CANCELLED:
-            groups[email]["total_spent_pkr"] += order.total_pkr
+    if not rows:
+        return []
 
-    # Filter by threshold and compute derived fields
+    # One extra query resolves the latest name/phone for every customer at once.
+    emails = [row[0] for row in rows]
+    latest_orders = session.exec(
+        select(Order)
+        .where(Order.customer_email.in_(emails))
+        .order_by(Order.created_at.desc())
+    ).all()
+
+    latest_by_email: dict[str, Order] = {}
+    for order in latest_orders:
+        latest_by_email.setdefault(order.customer_email, order)
+
     result = []
-    for g in groups.values():
-        if g["total_orders"] >= min_orders:
-            g["avg_order_value_pkr"] = round(
-                g["total_spent_pkr"] / g["total_orders"], 2
-            )
-            result.append(g)
-
-    # Sort by total orders desc, then total spent desc
-    result.sort(key=lambda x: (-x["total_orders"], -x["total_spent_pkr"]))
+    for email, total_orders, total_spent, last_order_date in rows:
+        latest = latest_by_email.get(email)
+        spent = float(total_spent or 0.0)
+        result.append({
+            "customer_name": latest.customer_name if latest else "",
+            "customer_email": email,
+            "customer_phone": latest.customer_phone if latest else "",
+            "total_orders": int(total_orders),
+            "total_spent_pkr": round(spent, 2),
+            "avg_order_value_pkr": round(spent / total_orders, 2) if total_orders else 0.0,
+            "last_order_date": last_order_date,
+        })
     return result

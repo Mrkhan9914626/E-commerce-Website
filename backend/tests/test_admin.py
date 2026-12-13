@@ -14,8 +14,8 @@ def _seed_admin(session: Session) -> Admin:
     """Helper: create and return an admin user."""
     admin = Admin(
         username="admin",
-        password_hash=password_hash.hash("alnoor-admin-2026"),
-        must_change_password=True,
+        password_hash=password_hash.hash("test-admin-password"),
+        must_change_password=False,
     )
     session.add(admin)
     session.commit()
@@ -27,7 +27,7 @@ def _login_admin(client, session: Session):
     _seed_admin(session)
     response = client.post(
         "/api/admin/login",
-        json={"username": "admin", "password": "alnoor-admin-2026"},
+        json={"username": "admin", "password": "test-admin-password"},
     )
     assert response.status_code == status.HTTP_200_OK
     return response.cookies
@@ -59,8 +59,8 @@ def test_admin_create_product(client, session: Session):
         data={
             "name": "New Oud",
             "description": "Premium Arabian Oud",
-            "stock_quantity": 20,
-            "variants": '[{"size_ml": 30, "price_pkr": 1500}, {"size_ml": 50, "price_pkr": 2500}]',
+            "variants": '[{"size_ml": 30, "price_pkr": 1500, "stock_quantity": 12}, '
+                        '{"size_ml": 50, "price_pkr": 2500, "stock_quantity": 8}]',
         },
         cookies=cookies,
     )
@@ -68,7 +68,8 @@ def test_admin_create_product(client, session: Session):
     data = response.json()
     assert data["name"] == "New Oud"
     assert len(data["variants"]) == 2
-    assert data["stock_quantity"] == 20
+    assert data["total_stock"] == 20
+    assert {v["size_ml"]: v["stock_quantity"] for v in data["variants"]} == {30: 12, 50: 8}
 
 
 def test_admin_update_product(client, session: Session):
@@ -80,8 +81,7 @@ def test_admin_update_product(client, session: Session):
         "/api/admin/products",
         data={
             "name": "Original",
-            "stock_quantity": 10,
-            "variants": '[{"size_ml": 30, "price_pkr": 1000}]',
+            "variants": '[{"size_ml": 30, "price_pkr": 1000, "stock_quantity": 10}]',
         },
         cookies=cookies,
     )
@@ -90,12 +90,15 @@ def test_admin_update_product(client, session: Session):
     # Update product
     response = client.put(
         f"/api/admin/products/{product_id}",
-        json={"name": "Updated Name", "stock_quantity": 15},
+        json={
+            "name": "Updated Name",
+            "variants": [{"size_ml": 30, "price_pkr": 1000, "stock_quantity": 15}],
+        },
         cookies=cookies,
     )
     assert response.status_code == status.HTTP_200_OK
     assert response.json()["name"] == "Updated Name"
-    assert response.json()["stock_quantity"] == 15
+    assert response.json()["total_stock"] == 15
 
 
 def test_admin_delete_product(client, session: Session):
@@ -106,8 +109,7 @@ def test_admin_delete_product(client, session: Session):
         "/api/admin/products",
         data={
             "name": "To Delete",
-            "stock_quantity": 5,
-            "variants": '[{"size_ml": 50, "price_pkr": 2000}]',
+            "variants": '[{"size_ml": 50, "price_pkr": 2000, "stock_quantity": 5}]',
         },
         cookies=cookies,
     )
@@ -136,7 +138,7 @@ def test_admin_list_orders(client, session: Session):
         customer_name="Test Customer",
         customer_email="test@test.com",
         customer_phone="+923001234567",
-        delivery_address="Test Address",
+        delivery_address="42 Test Street, Lahore",
         status=OrderStatus.PLACED,
         total_pkr=1000.0,
     )
@@ -159,18 +161,18 @@ def test_admin_get_order_detail(client, session: Session):
         customer_name="Detail Customer",
         customer_email="detail@test.com",
         customer_phone="+923001234567",
-        delivery_address="Detail Address",
+        delivery_address="9 Detail Road, Karachi",
         status=OrderStatus.PLACED,
         total_pkr=2000.0,
     )
     session.add(order)
     session.flush()
 
-    product = Product(name="Detail Product", stock_quantity=10)
+    product = Product(name="Detail Product")
     session.add(product)
     session.flush()
 
-    variant = SizeVariant(product_id=product.id, size_ml=50, price_pkr=2000.0)
+    variant = SizeVariant(product_id=product.id, size_ml=50, price_pkr=2000.0, stock_quantity=10)
     session.add(variant)
     session.flush()
 
@@ -203,7 +205,7 @@ def test_admin_update_order_status_valid_transition(client, session: Session):
         customer_name="Status Customer",
         customer_email="s@test.com",
         customer_phone="+923001234567",
-        delivery_address="Address",
+        delivery_address="17 Mall Road, Lahore",
         status=OrderStatus.PLACED,
         total_pkr=1000.0,
     )
@@ -228,7 +230,7 @@ def test_admin_update_order_status_invalid_transition_returns_400(client, sessio
         customer_name="Invalid Customer",
         customer_email="i@test.com",
         customer_phone="+923001234567",
-        delivery_address="Address",
+        delivery_address="17 Mall Road, Lahore",
         status=OrderStatus.DELIVERED,
         total_pkr=1000.0,
     )

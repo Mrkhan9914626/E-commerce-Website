@@ -7,10 +7,10 @@ from app.models.product import Product, SizeVariant
 
 def _seed_product_with_variant(session: Session):
     """Helper: create a product with one variant and return both."""
-    product = Product(name="Test Perfume", stock_quantity=10)
+    product = Product(name="Test Perfume")
     session.add(product)
     session.flush()
-    variant = SizeVariant(product_id=product.id, size_ml=50, price_pkr=2000.0)
+    variant = SizeVariant(product_id=product.id, size_ml=50, price_pkr=2000.0, stock_quantity=10)
     session.add(variant)
     session.commit()
     return product, variant
@@ -87,10 +87,10 @@ def test_remove_cart_item(client, session: Session):
 
 def test_add_to_cart_with_zero_stock_returns_error(client, session: Session):
     """T068: Add to cart with zero stock returns error."""
-    product = Product(name="No Stock", stock_quantity=0)
+    product = Product(name="No Stock")
     session.add(product)
     session.flush()
-    variant = SizeVariant(product_id=product.id, size_ml=30, price_pkr=1000.0)
+    variant = SizeVariant(product_id=product.id, size_ml=30, price_pkr=1000.0, stock_quantity=0)
     session.add(variant)
     session.commit()
 

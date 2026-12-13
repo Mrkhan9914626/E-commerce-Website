@@ -1,5 +1,8 @@
 """Seed the database with initial admin user and sample reviews."""
 
+import os
+import sys
+
 from pwdlib import PasswordHash
 from sqlmodel import Session, select
 from app.db import engine
@@ -49,7 +52,23 @@ SAMPLE_REVIEWS = [
 
 
 def seed_admin():
-    """Create default admin user if it doesn't exist."""
+    """Create the initial admin user if it doesn't exist.
+
+    The password comes from ADMIN_INITIAL_PASSWORD so it is never committed to
+    the repository. The account is flagged must_change_password, which the API
+    enforces on every admin route until a new password is set.
+    """
+    initial_password = os.environ.get("ADMIN_INITIAL_PASSWORD", "")
+    if len(initial_password) < 12:
+        print(
+            "[ERROR] Set ADMIN_INITIAL_PASSWORD to at least 12 characters "
+            "before seeding.\n"
+            '        e.g. ADMIN_INITIAL_PASSWORD="$(openssl rand -base64 18)" '
+            "python -m app.seed",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+
     with Session(engine) as session:
         existing = session.exec(select(Admin).where(Admin.username == "admin")).first()
         if existing:
@@ -58,15 +77,15 @@ def seed_admin():
 
         admin = Admin(
             username="admin",
-            password_hash=password_hash.hash("alnoor-admin-2026"),
+            password_hash=password_hash.hash(initial_password),
             must_change_password=True,
         )
         session.add(admin)
         session.commit()
         print("[OK] Admin user seeded successfully.")
         print("  Username: admin")
-        print("  Password: alnoor-admin-2026")
-        print("  NOTE: Change password on first login.")
+        print("  Password: (the ADMIN_INITIAL_PASSWORD you supplied)")
+        print("  NOTE: The admin panel stays locked until you change it.")
 
 
 def seed_reviews():

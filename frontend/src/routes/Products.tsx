@@ -3,17 +3,22 @@ import ProductGrid from '../components/product/ProductGrid';
 import * as api from '../services/api';
 import type { ProductSummary } from '../services/api';
 
+const PAGE_SIZE = 100;
+
 const Products = () => {
   const [products, setProducts] = useState<ProductSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.getProducts();
+      const data = await api.getProducts(0, PAGE_SIZE);
       setProducts(data);
+      setHasMore(data.length === PAGE_SIZE);
     } catch (err) {
       if (err instanceof api.ApiError) {
         setError(err.message);
@@ -24,6 +29,19 @@ const Products = () => {
       setLoading(false);
     }
   }, []);
+
+  const loadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const next = await api.getProducts(products.length, PAGE_SIZE);
+      setProducts((current) => [...current, ...next]);
+      setHasMore(next.length === PAGE_SIZE);
+    } catch (err) {
+      setError(err instanceof api.ApiError ? err.message : 'Failed to load products');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     fetchProducts();
@@ -46,6 +64,7 @@ const Products = () => {
         error={error}
         onRetry={fetchProducts}
       />
+      {hasMore && !loading && <button onClick={loadMore} disabled={loadingMore} className="btn-secondary mt-8 px-6 py-3">Load more products</button>}
     </div>
   );
 };

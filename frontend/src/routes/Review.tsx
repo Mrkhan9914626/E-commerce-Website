@@ -115,10 +115,13 @@ const Review = () => {
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Rating */}
           <div>
-            <label className="mb-2 block text-xs font-body font-medium uppercase tracking-wider text-cream/80">
+            <span
+              id="rating-label"
+              className="mb-2 block text-xs font-body font-medium uppercase tracking-wider text-cream/80"
+            >
               Your Rating <span className="text-gold">*</span>
-            </label>
-            <div className="flex gap-1">
+            </span>
+            <div className="flex gap-1" role="radiogroup" aria-labelledby="rating-label">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}

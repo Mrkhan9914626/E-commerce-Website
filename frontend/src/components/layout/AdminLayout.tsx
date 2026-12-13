@@ -7,6 +7,7 @@ const navItems = [
   { to: '/admin/products', label: 'Products', icon: '◇' },
   { to: '/admin/orders', label: 'Orders', icon: '◇' },
   { to: '/admin/frequent-customers', label: 'Frequent Customers', icon: '◆' },
+  { to: '/admin/reviews', label: 'Reviews', icon: '◇' },
   { to: '/admin/contact-messages', label: 'Messages', icon: '◇' },
   { to: '/admin/change-password', label: 'Settings', icon: '◇' },
 ];
@@ -17,6 +18,7 @@ interface AdminLayoutProps {
 
 const AdminLayout = ({ children }: AdminLayoutProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { admin, logout } = useAdmin();
@@ -27,8 +29,13 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
   }, [location.pathname]);
 
   const handleLogout = async () => {
-    await logout();
-    navigate('/admin/login');
+    setLogoutError(null);
+    try {
+      await logout();
+      navigate('/admin/login');
+    } catch {
+      setLogoutError('Sign out failed. Please try again.');
+    }
   };
 
   return (
@@ -96,6 +103,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
 
         {/* Admin info & logout */}
         <div className="border-t border-gold-soft/10 px-4 py-4">
+          {logoutError && <p role="alert" className="mb-2 text-sm text-red-400">{logoutError}</p>}
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gold/20 text-xs font-semibold text-gold">
               {admin?.username?.charAt(0).toUpperCase() || 'A'}

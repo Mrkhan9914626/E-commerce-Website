@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime, timezone
+from sqlalchemy import DateTime
 from sqlmodel import SQLModel, Field
 from typing import Optional
 
@@ -14,4 +15,7 @@ class Review(SQLModel, table=True):
     title: Optional[str] = Field(default=None, max_length=200)
     content: str = Field()
     is_approved: bool = Field(default=False)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc),
+        sa_type=DateTime(timezone=True),
+    )

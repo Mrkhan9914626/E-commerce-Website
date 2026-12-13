@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Navigate } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
 
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
@@ -7,7 +6,6 @@ import ErrorMessage from '../../components/ui/ErrorMessage';
 import EmptyState from '../../components/ui/EmptyState';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import OrderStatusBadge from '../../components/order/OrderStatusBadge';
-import { useAdmin } from '../../hooks/useAdmin';
 import * as api from '../../services/api';
 import type { OrderSummary, OrderDetail } from '../../services/api';
 
@@ -21,11 +19,14 @@ const VALID_TRANSITIONS: Record<string, string[]> = {
   Cancelled: [],
 };
 
+const PAGE_SIZE = 100;
+
 const OrderManagement = () => {
-  const { isAuthenticated, loading: authLoading } = useAdmin();
-  const [orders, setOrders] = useState<OrderSummary[]>([]);
+    const [orders, setOrders] = useState<OrderSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<OrderDetail | null>(null);
   const [updating, setUpdating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -35,8 +36,9 @@ const OrderManagement = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.adminGetOrders();
+      const data = await api.adminGetOrders(0, PAGE_SIZE);
       setOrders(data);
+      setHasMore(data.length === PAGE_SIZE);
     } catch (err) {
       if (err instanceof api.ApiError) {
         setError(err.message);
@@ -48,11 +50,22 @@ const OrderManagement = () => {
     }
   }, []);
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      fetchOrders();
+  const loadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const next = await api.adminGetOrders(orders.length, PAGE_SIZE);
+      setOrders((current) => [...current, ...next]);
+      setHasMore(next.length === PAGE_SIZE);
+    } catch (err) {
+      setError(err instanceof api.ApiError ? err.message : 'Failed to load orders');
+    } finally {
+      setLoadingMore(false);
     }
-  }, [isAuthenticated, fetchOrders]);
+  };
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
 
   const viewOrder = async (orderId: string) => {
     try {
@@ -98,15 +111,13 @@ const OrderManagement = () => {
       if (err instanceof api.ApiError) {
         alert(err.message);
       } else {
-        alert('Failed to delete order');
+        alert('Failed to archive order');
       }
     } finally {
       setDeleting(null);
     }
   };
 
-  if (authLoading) return <LoadingSpinner className="py-20" />;
-  if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
 
   return (
     <AdminLayout>
@@ -197,10 +208,10 @@ const OrderManagement = () => {
           <div className="mt-6 flex justify-end border-t border-gold-soft/20 pt-4">
             <button
               onClick={() => setConfirmDelete({ id: selectedOrder.order_id, name: selectedOrder.customer_name })}
-              disabled={deleting === selectedOrder.order_id}
+              disabled={deleting === selectedOrder.order_id || !['Cancelled', 'Delivered'].includes(selectedOrder.status)}
               className="rounded-sm border border-red-800/50 bg-red-900/10 px-4 py-2 text-xs font-body font-medium uppercase tracking-wider text-red-400 transition-colors hover:bg-red-900/20 hover:text-red-300 disabled:opacity-40"
             >
-              Delete Order
+              Archive Order
             </button>
           </div>
         </div>
@@ -261,12 +272,14 @@ const OrderManagement = () => {
         </div>
       )}
 
+      {hasMore && !loading && <button onClick={loadMore} disabled={loadingMore} className="btn-secondary mt-6 px-6 py-3">Load more orders</button>}
+
       {/* Delete confirmation dialog */}
       <ConfirmDialog
         open={!!confirmDelete}
-        title="Delete Order"
-        message={`Are you sure you want to delete the order for ${confirmDelete?.name}? This action cannot be undone.`}
-        confirmLabel="Yes, Delete Order"
+        title="Archive Order"
+        message={`Archive the order for ${confirmDelete?.name}? It will be hidden from this list, but kept in your records.`}
+        confirmLabel="Yes, Archive Order"
         cancelLabel="Cancel"
         variant="danger"
         loading={!!deleting}

@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import { useCart } from '../hooks/useCart';
 import * as api from '../services/api';
-import type { DirectItem } from '../services/api';
+import type { BuyNowDraftItem } from '../services/api';
 
 interface FormData {
   customer_name: string;
@@ -31,12 +31,33 @@ type CheckoutItem = {
   subtotal_pkr: number;
 };
 
+const CHECKOUT_RETRY_STORAGE = 'alnoor_checkout_retry';
+
+const checkoutFingerprint = (
+  payload: api.PlaceOrderRequest,
+  cartItems: Pick<api.CartItemResponse, 'size_variant_id' | 'quantity'>[] = [],
+): string => {
+  // Cart checkout sends no line items in the request body; the server reads
+  // them from the cart cookie. Include them here so a changed cart gets a new
+  // retry key even when its total and customer details are unchanged.
+  const cart = [...cartItems]
+    .map(({ size_variant_id, quantity }) => ({ size_variant_id, quantity }))
+    .sort((a, b) => a.size_variant_id.localeCompare(b.size_variant_id));
+  const text = JSON.stringify({ payload, cart: payload.direct_items ? [] : cart });
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+  }
+  return `${text.length}:${hash >>> 0}`;
+};
+
 const Checkout = () => {
+  const checkoutKey = useRef(crypto.randomUUID());
   const navigate = useNavigate();
   const location = useLocation();
-  const { items, totalPkr, updateQuantity } = useCart();
+  const { items, totalPkr, updateQuantity, clearCart, fetchCart } = useCart();
 
-  const directItems = (location.state as { directItems?: DirectItem[] } | null)?.directItems;
+  const directItems = (location.state as { directItems?: BuyNowDraftItem[] } | null)?.directItems;
 
   // Build local checkout items either from direct buy or cart
   const [checkoutItems, setCheckoutItems] = useState<CheckoutItem[]>(() => {
@@ -89,7 +110,7 @@ const Checkout = () => {
 
     if (!formData.customer_phone.trim()) {
       newErrors.customer_phone = 'Phone number is required';
-    } else if (!/^(\+92|03)\d{9}$/.test(formData.customer_phone.replace(/\s/g, ''))) {
+    } else if (!/^(\+92\d{10}|03\d{9})$/.test(formData.customer_phone.replace(/\s/g, ''))) {
       newErrors.customer_phone = 'Enter a valid Pakistan phone number (+92xxxxxxxxx or 03xxxxxxxxx)';
     }
 
@@ -145,6 +166,7 @@ const Checkout = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (!validate()) return;
 
     setSubmitting(true);
@@ -156,26 +178,61 @@ const Checkout = () => {
         customer_email: formData.customer_email,
         customer_phone: formData.customer_phone,
         delivery_address: formData.delivery_address,
+        expected_total_pkr: displayTotal,
       };
 
       if (isDirectBuy) {
+        // Only the variant and quantity travel to the server; it looks up the
+        // price, name and size itself.
         orderPayload.direct_items = checkoutItems
           .filter((item) => item.quantity > 0)
           .map((item) => ({
-          product_id: item.product_id,
-          size_variant_id: item.size_variant_id,
-          product_name: item.product_name,
-          size_ml: item.size_ml,
-          unit_price_pkr: item.unit_price_pkr,
-          quantity: item.quantity,
-        }));
+            size_variant_id: item.size_variant_id,
+            quantity: item.quantity,
+          }));
       }
 
-      const result = await api.placeOrder(orderPayload);
-      navigate('/order-confirmation', { state: { order: result } });
+      try {
+        const fingerprint = checkoutFingerprint(orderPayload, items);
+        const saved = JSON.parse(sessionStorage.getItem(CHECKOUT_RETRY_STORAGE) || 'null');
+        checkoutKey.current = saved?.fingerprint === fingerprint ? saved.key : crypto.randomUUID();
+        sessionStorage.setItem(CHECKOUT_RETRY_STORAGE, JSON.stringify({ fingerprint, key: checkoutKey.current }));
+      } catch {
+        // Private browsing can disable session storage; retries on this page still share the key.
+      }
+
+      const result = await api.placeOrder(orderPayload, checkoutKey.current);
+      try { sessionStorage.removeItem(CHECKOUT_RETRY_STORAGE); } catch { /* storage unavailable */ }
+
+      // The server clears the cart cookie on success; mirror that locally so
+      // the header badge doesn't keep showing items that are already ordered.
+      if (!isDirectBuy) {
+        await clearCart();
+      }
+
+      // Canonical URL, so a refresh or a shared link still resolves.
+      navigate(`/order-confirmation/${result.order_id}?token=${encodeURIComponent(result.tracking_token)}`, { state: { order: result } });
     } catch (err) {
       if (err instanceof api.ApiError) {
         setSubmitError(err.message);
+        if (err.code === 'PRICE_CHANGED') {
+          checkoutKey.current = crypto.randomUUID();
+          try { sessionStorage.removeItem(CHECKOUT_RETRY_STORAGE); } catch { /* storage unavailable */ }
+          try {
+            if (isDirectBuy) {
+              const updated = await Promise.all(checkoutItems.map(async (item) => {
+                const product = await api.getProduct(item.product_id);
+                const price = product.variants.find((v) => v.id === item.size_variant_id)?.price_pkr;
+                return price === undefined ? item : { ...item, unit_price_pkr: price, subtotal_pkr: price * item.quantity };
+              }));
+              setCheckoutItems(updated);
+            } else {
+              await fetchCart();
+            }
+          } catch {
+            setSubmitError('Prices changed. Reload checkout to review the current total.');
+          }
+        }
       } else {
         setSubmitError('Failed to place order. Please try again.');
       }
@@ -242,17 +299,25 @@ const Checkout = () => {
                 error={errors.customer_phone}
               />
               <div>
-                <label className="mb-1.5 block text-sm font-body font-medium text-cream">
+                <label
+                  htmlFor="delivery-address"
+                  className="mb-1.5 block text-sm font-body font-medium text-cream"
+                >
                   Delivery Address
                 </label>
                 <textarea
+                  id="delivery-address"
                   className={`input-field min-h-[100px] ${errors.delivery_address ? 'border-red-500' : ''}`}
                   placeholder="House #, Street, Area, City, Province"
                   value={formData.delivery_address}
                   onChange={(e) => handleChange('delivery_address', e.target.value)}
+                  aria-invalid={errors.delivery_address ? 'true' : undefined}
+                  aria-describedby={errors.delivery_address ? 'delivery-address-error' : undefined}
                 />
                 {errors.delivery_address && (
-                  <p className="mt-1 text-sm text-red-400">{errors.delivery_address}</p>
+                  <p id="delivery-address-error" className="mt-1 text-sm text-red-400" role="alert">
+                    {errors.delivery_address}
+                  </p>
                 )}
               </div>
             </div>

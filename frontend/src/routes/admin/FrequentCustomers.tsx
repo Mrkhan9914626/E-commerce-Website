@@ -1,9 +1,6 @@
 import { useState, useCallback } from 'react';
-import { Navigate } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
-import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import EmptyState from '../../components/ui/EmptyState';
-import { useAdmin } from '../../hooks/useAdmin';
 import * as api from '../../services/api';
 import type { FrequentCustomer } from '../../services/api';
 
@@ -43,8 +40,7 @@ const formatCurrency = (amount: number) =>
 /* ─── Page Component ───────────────────────────────────── */
 
 const FrequentCustomers = () => {
-  const { isAuthenticated, loading: authLoading } = useAdmin();
-
+  
   const [minOrders, setMinOrders] = useState(2);
   const [threshold, setThreshold] = useState(2);
   const [customers, setCustomers] = useState<FrequentCustomer[]>([]);
@@ -79,8 +75,6 @@ const FrequentCustomers = () => {
     if (e.key === 'Enter') handleSearch();
   };
 
-  if (authLoading) return <LoadingSpinner className="py-20" />;
-  if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
 
   return (
     <AdminLayout>

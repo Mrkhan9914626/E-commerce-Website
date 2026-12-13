@@ -1,3 +1,4 @@
+import { whatsappLink } from '../../config';
 const WhatsAppButton = () => {
   return (
     <div className="fixed bottom-6 right-6 z-50 group">
@@ -13,7 +14,7 @@ const WhatsAppButton = () => {
 
       {/* Button */}
       <a
-        href="https://wa.me/923141945900"
+        href={whatsappLink()}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp"

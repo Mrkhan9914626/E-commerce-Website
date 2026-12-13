@@ -7,6 +7,7 @@ import ScrollToTop from './components/layout/ScrollToTop';
 import WhatsAppButton from './components/layout/WhatsAppButton';
 import { Suspense, lazy } from 'react';
 import LoadingSpinner from './components/ui/LoadingSpinner';
+import ProtectedRoute from './components/layout/ProtectedRoute';
 
 // Lazy-loaded routes
 const Home = lazy(() => import('./routes/Home'));
@@ -30,6 +31,7 @@ const AdminDashboard = lazy(() => import('./routes/admin/Dashboard'));
 const ProductManagement = lazy(() => import('./routes/admin/ProductManagement'));
 const OrderManagement = lazy(() => import('./routes/admin/OrderManagement'));
 const FrequentCustomers = lazy(() => import('./routes/admin/FrequentCustomers'));
+const AdminReviews = lazy(() => import('./routes/admin/Reviews'));
 const NotFound = lazy(() => import('./routes/NotFound'));
 
 function App() {
@@ -56,14 +58,16 @@ function App() {
                 <Route path="/cart" element={<Cart />} />
                 <Route path="/checkout" element={<Checkout />} />
                 <Route path="/order-confirmation" element={<OrderConfirmation />} />
+                <Route path="/order-confirmation/:orderId" element={<OrderConfirmation />} />
                 <Route path="/order-lookup" element={<OrderLookup />} />
                 <Route path="/admin/login" element={<AdminLogin />} />
-                <Route path="/admin/change-password" element={<ChangePassword />} />
-                <Route path="/admin/contact-messages" element={<ContactMessages />} />
-                <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/products" element={<ProductManagement />} />
-                <Route path="/admin/orders" element={<OrderManagement />} />
-                <Route path="/admin/frequent-customers" element={<FrequentCustomers />} />
+                <Route path="/admin/change-password" element={<ProtectedRoute><ChangePassword /></ProtectedRoute>} />
+                <Route path="/admin/contact-messages" element={<ProtectedRoute><ContactMessages /></ProtectedRoute>} />
+                <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+                <Route path="/admin/products" element={<ProtectedRoute><ProductManagement /></ProtectedRoute>} />
+                <Route path="/admin/orders" element={<ProtectedRoute><OrderManagement /></ProtectedRoute>} />
+                <Route path="/admin/frequent-customers" element={<ProtectedRoute><FrequentCustomers /></ProtectedRoute>} />
+                <Route path="/admin/reviews" element={<ProtectedRoute><AdminReviews /></ProtectedRoute>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

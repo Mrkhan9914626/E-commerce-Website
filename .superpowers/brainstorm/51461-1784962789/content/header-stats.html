@@ -1,0 +1,89 @@
+<h2>Top Header Bar &amp; Stat Cards</h2>
+<p class="subtitle">Clean header with search, notifications, and admin profile + 4 KPI stat cards</p>
+
+<div class="mockup" style="max-width: 100%;">
+  <!-- Header Bar -->
+  <div style="background: #12141c; border-bottom: 1px solid rgba(212, 175, 90, 0.12); padding: 0.75rem 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      <span style="color: #f4ecd8; font-size: 18px; font-weight: 600;">Dashboard</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 1.5rem;">
+      <!-- Search -->
+      <div style="background: #0d0f16; border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 0.375rem 0.75rem; display: flex; align-items: center; gap: 0.5rem; width: 200px;">
+        <span style="color: #6b7280; font-size: 12px;">🔍</span>
+        <span style="color: #6b7280; font-size: 12px;">Search...</span>
+      </div>
+      <!-- Notification bell -->
+      <span style="color: #9a9488; font-size: 16px;">🔔</span>
+      <!-- Avatar -->
+      <div style="width: 32px; height: 32px; border-radius: 9999px; background: #d4af5a; display: flex; align-items: center; justify-content: center; color: #0d0f16; font-weight: 600; font-size: 12px;">A</div>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 1.5rem; padding: 0 1.5rem;">
+    <!-- Card 1: Revenue -->
+    <div style="background: #12141c; border: 1px solid rgba(212, 175, 90, 0.15); border-radius: 10px; padding: 1.25rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+        <span style="font-size: 11px; color: #9a9488; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500;">Total Revenue</span>
+        <span style="color: #d4af5a; font-size: 12px;">📈</span>
+      </div>
+      <span style="font-size: 22px; font-weight: 700; color: #f4ecd8;">$15,870</span>
+      <div style="display: flex; align-items: center; gap: 0.25rem; margin-top: 0.5rem;">
+        <span style="color: #22c55e; font-size: 11px;">↑ 12.5%</span>
+        <span style="color: #6b7280; font-size: 11px;">from last month</span>
+      </div>
+    </div>
+
+    <!-- Card 2: Orders -->
+    <div style="background: #12141c; border: 1px solid rgba(212, 175, 90, 0.15); border-radius: 10px; padding: 1.25rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+        <span style="font-size: 11px; color: #9a9488; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500;">Orders</span>
+        <span style="color: #d4af5a; font-size: 12px;">📦</span>
+      </div>
+      <span style="font-size: 22px; font-weight: 700; color: #f4ecd8;">342</span>
+      <div style="display: flex; align-items: center; gap: 0.25rem; margin-top: 0.5rem;">
+        <span style="color: #22c55e; font-size: 11px;">↑ 8.2%</span>
+        <span style="color: #6b7280; font-size: 11px;">from last month</span>
+      </div>
+    </div>
+
+    <!-- Card 3: Customers -->
+    <div style="background: #12141c; border: 1px solid rgba(212, 175, 90, 0.15); border-radius: 10px; padding: 1.25rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+        <span style="font-size: 11px; color: #9a9488; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500;">Customers</span>
+        <span style="color: #d4af5a; font-size: 12px;">👥</span>
+      </div>
+      <span style="font-size: 22px; font-weight: 700; color: #f4ecd8;">1,280</span>
+      <div style="display: flex; align-items: center; gap: 0.25rem; margin-top: 0.5rem;">
+        <span style="color: #22c55e; font-size: 11px;">↑ 4.6%</span>
+        <span style="color: #6b7280; font-size: 11px;">from last month</span>
+      </div>
+    </div>
+
+    <!-- Card 4: Growth -->
+    <div style="background: #12141c; border: 1px solid rgba(212, 175, 90, 0.15); border-radius: 10px; padding: 1.25rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+        <span style="font-size: 11px; color: #9a9488; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500;">Growth</span>
+        <span style="color: #d4af5a; font-size: 12px;">🚀</span>
+      </div>
+      <span style="font-size: 22px; font-weight: 700; color: #f4ecd8;">+14.7%</span>
+      <div style="display: flex; align-items: center; gap: 0.25rem; margin-top: 0.5rem;">
+        <span style="color: #22c55e; font-size: 11px;">↑ 2.1%</span>
+        <span style="color: #6b7280; font-size: 11px;">from last month</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Design Decisions</h3>
+  <ul>
+    <li><strong>Header:</strong> Elevated card background (#12141c) with subtle gold bottom border (12% opacity)</li>
+    <li><strong>Stats cards:</strong> 4-column grid, each card has border (15% gold opacity) and rounded-xl (10px)</li>
+    <li><strong>Growth indicators:</strong> Green (#22c55e) for positive, could use red for negative</li>
+    <li><strong>Emoji icons:</strong> Placeholder — will replace with proper icons (SVG or inline)</li>
+  </ul>
+</div>
+
+<p class="subtitle" style="margin-top: 1rem;">▶ Does the header + stat cards layout look right?</p>

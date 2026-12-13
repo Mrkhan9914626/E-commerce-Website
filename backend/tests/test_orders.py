@@ -8,10 +8,10 @@ from app.models.product import Product, SizeVariant
 
 def _seed_cart(client, session: Session):
     """Helper: create a product, add it to cart, return cart context."""
-    product = Product(name="Test Perfume", stock_quantity=10)
+    product = Product(name="Test Perfume")
     session.add(product)
     session.flush()
-    variant = SizeVariant(product_id=product.id, size_ml=50, price_pkr=2000.0)
+    variant = SizeVariant(product_id=product.id, size_ml=50, price_pkr=2000.0, stock_quantity=10)
     session.add(variant)
     session.commit()
 
@@ -28,7 +28,7 @@ def _seed_cart(client, session: Session):
 
 def test_place_order_creates_order_and_decrements_stock(client, session: Session):
     """T069: Place order creates order with correct status and decrements stock."""
-    product, _ = _seed_cart(client, session)
+    product, variant = _seed_cart(client, session)
 
     # Place order
     response = client.post(
@@ -47,16 +47,16 @@ def test_place_order_creates_order_and_decrements_stock(client, session: Session
     assert data["total_pkr"] == 4000.0
 
     # Verify stock decremented
-    session.refresh(product)
-    assert product.stock_quantity == 8
+    session.refresh(variant)
+    assert variant.stock_quantity == 8
 
 
 def test_place_order_with_out_of_stock_returns_400(client, session: Session):
     """T070: Place order with out-of-stock item returns 400."""
-    product = Product(name="Low Stock", stock_quantity=1)
+    product = Product(name="Low Stock")
     session.add(product)
     session.flush()
-    variant = SizeVariant(product_id=product.id, size_ml=30, price_pkr=1000.0)
+    variant = SizeVariant(product_id=product.id, size_ml=30, price_pkr=1000.0, stock_quantity=1)
     session.add(variant)
     session.commit()
 
@@ -76,7 +76,7 @@ def test_place_order_with_out_of_stock_returns_400(client, session: Session):
             "customer_name": "Ali",
             "customer_email": "ali@test.com",
             "customer_phone": "+923001234567",
-            "delivery_address": "Lahore",
+            "delivery_address": "8 Model Town, Lahore",
         },
     )
     assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -92,7 +92,7 @@ def test_order_id_format_matches_anp_pattern(client, session: Session):
             "customer_name": "Customer",
             "customer_email": "c@test.com",
             "customer_phone": "+923001234567",
-            "delivery_address": "Address",
+            "delivery_address": "17 Mall Road, Lahore",
         },
     )
     order_id = response.json()["order_id"]
@@ -109,13 +109,14 @@ def test_order_lookup_by_display_id(client, session: Session):
             "customer_name": "Lookup User",
             "customer_email": "lookup@test.com",
             "customer_phone": "+923001234567",
-            "delivery_address": "Test Address",
+            "delivery_address": "42 Test Street, Lahore",
         },
     )
     order_id = place_resp.json()["order_id"]
+    token = place_resp.json()["tracking_token"]
 
     # Look up the order
-    response = client.get(f"/api/orders/lookup/{order_id}")
+    response = client.get(f"/api/orders/lookup/{order_id}", params={"token": token})
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
     assert data["order_id"] == order_id

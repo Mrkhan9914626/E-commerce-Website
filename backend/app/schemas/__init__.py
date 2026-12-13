@@ -18,8 +18,6 @@ from app.schemas.admin import (
     AdminLoginResponse,
     TokenRefreshResponse,
     AdminProfile,
-    AdminCreateProductRequest,
-    AdminUpdateProductRequest,
 )
 from app.schemas.contact import (
     ContactFormRequest,
@@ -47,8 +45,6 @@ __all__ = [
     "AdminLoginResponse",
     "TokenRefreshResponse",
     "AdminProfile",
-    "AdminCreateProductRequest",
-    "AdminUpdateProductRequest",
     "ErrorResponse",
     "ContactFormRequest",
     "ContactMessageResponse",

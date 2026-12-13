@@ -8,7 +8,7 @@ from app.models.product import Product, SizeVariant
 def test_list_products_returns_all_products(client, session: Session):
     """T061: Product listing endpoint returns all products with correct summary shape."""
     # Seed test data
-    product = Product(name="Rose Oud", stock_quantity=10)
+    product = Product(name="Rose Oud")
     session.add(product)
     session.commit()
 
@@ -20,7 +20,7 @@ def test_list_products_returns_all_products(client, session: Session):
     assert data[0]["name"] == "Rose Oud"
     assert data[0]["id"] == product.id
     assert "image_url" in data[0]
-    assert "stock_quantity" in data[0]
+    assert "in_stock" in data[0]
     assert "min_price_pkr" in data[0]
     assert data[0]["min_price_pkr"] is None  # no variants seeded
     assert "default_variant_id" in data[0]
@@ -29,11 +29,11 @@ def test_list_products_returns_all_products(client, session: Session):
 
 def test_product_detail_returns_full_product_with_variants(client, session: Session):
     """T062: Product detail endpoint returns full product with size variants."""
-    product = Product(name="Oud Royal", description="Premium", stock_quantity=5)
+    product = Product(name="Oud Royal", description="Premium")
     session.add(product)
     session.flush()
 
-    variant = SizeVariant(product_id=product.id, size_ml=50, price_pkr=2500.0)
+    variant = SizeVariant(product_id=product.id, size_ml=50, price_pkr=2500.0, stock_quantity=5)
     session.add(variant)
     session.commit()
 
@@ -57,12 +57,12 @@ def test_product_detail_returns_404_for_nonexistent_product(client):
 
 def test_product_list_includes_variants(client, session: Session):
     """ProductSummary response now includes the full variants list."""
-    product = Product(name="Test Oud", stock_quantity=10)
+    product = Product(name="Test Oud")
     session.add(product)
     session.flush()
 
-    v1 = SizeVariant(product_id=product.id, size_ml=50, price_pkr=1500.0)
-    v2 = SizeVariant(product_id=product.id, size_ml=100, price_pkr=2800.0)
+    v1 = SizeVariant(product_id=product.id, size_ml=50, price_pkr=1500.0, stock_quantity=5)
+    v2 = SizeVariant(product_id=product.id, size_ml=100, price_pkr=2800.0, stock_quantity=5)
     session.add(v1)
     session.add(v2)
     session.commit()
@@ -84,11 +84,11 @@ def test_product_list_includes_variants(client, session: Session):
 
 
 def test_out_of_stock_product_shows_zero_stock(client, session: Session):
-    """T064: Out-of-stock product shows stock_quantity == 0."""
-    product = Product(name="Empty Stock", stock_quantity=0)
+    """T064: A product with no sellable variant reads as out of stock."""
+    product = Product(name="Empty Stock")
     session.add(product)
     session.commit()
 
     response = client.get(f"/api/products/{product.id}")
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["stock_quantity"] == 0
+    assert response.json()["in_stock"] is False

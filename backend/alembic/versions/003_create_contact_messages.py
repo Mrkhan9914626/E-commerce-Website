@@ -4,6 +4,9 @@ Fix: 001_initial_schema never created contact_messages (it was only
 created by the app's create_all() at startup). This migration creates
 the table before 002 (add phone) runs, so fresh databases migrate cleanly.
 
+NOTE: revision ids here are not chronological. This one runs AFTER 003,
+which creates the table. See alembic/README.md for the full order.
+
 Revision ID: 003
 Revises: a2dae70145d7
 Create Date: 2026-08-01

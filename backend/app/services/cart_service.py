@@ -1,42 +1,44 @@
 import json
 from typing import Optional
+
 from cryptography.fernet import Fernet
+
 from app.config import settings
 
-
-def _get_cipher() -> Fernet:
-    """Get or create Fernet cipher for cart encryption."""
-    key = settings.cart_encryption_key
-    if not key:
-        # Generate a key from JWT secret as fallback
-        from base64 import urlsafe_b64encode
-        import hashlib
-        key = urlsafe_b64encode(
-            hashlib.sha256(settings.jwt_secret.encode()).digest()
-        )
-    return Fernet(key.encode() if isinstance(key, str) else key)
+# Built once. The key is validated at import time by Settings, so an invalid
+# key fails the deploy rather than the first customer's add-to-cart request.
+_cipher = Fernet(settings.cart_encryption_key.encode())
 
 
 def encrypt_cart(cart_data: dict) -> str:
     """Encrypt cart data into a secure string."""
-    cipher = _get_cipher()
-    json_str = json.dumps(cart_data)
-    return cipher.encrypt(json_str.encode()).decode()
+    return _cipher.encrypt(json.dumps(cart_data).encode()).decode()
 
 
 def decrypt_cart(encrypted_data: str) -> Optional[dict]:
-    """Decrypt cart data from secure string."""
+    """Decrypt cart data from a secure string. Returns None if unreadable."""
     try:
-        cipher = _get_cipher()
-        decrypted = cipher.decrypt(encrypted_data.encode())
-        return json.loads(decrypted.decode())
+        return json.loads(_cipher.decrypt(encrypted_data.encode()).decode())
     except Exception:
         return None
 
 
 def create_empty_cart() -> dict:
-    return {"items": [], "total_pkr": 0}
+    return {"items": []}
 
 
-def calculate_total(items: list[dict]) -> float:
-    return sum(item.get("subtotal_pkr", 0) for item in items)
+# The cart lives in a single cookie, and browsers silently drop anything over
+# ~4096 bytes. Each line is stored as {"v": size_variant_id, "q": quantity}:
+# the variant id alone identifies the line (a cart holds at most one line per
+# variant) and implies the product, so no other id needs storing. Names and
+# prices are never stored — they are resolved from the database on every read.
+def make_entry(size_variant_id: str, quantity: int) -> dict:
+    return {"v": size_variant_id, "q": quantity}
+
+
+def entry_variant_id(entry: dict) -> str:
+    return entry.get("v", "")
+
+
+def entry_quantity(entry: dict) -> int:
+    return int(entry.get("q", 0))

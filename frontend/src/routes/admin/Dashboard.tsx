@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import AdminLayout from '../../components/layout/AdminLayout';
-import LoadingSpinner from '../../components/ui/LoadingSpinner';
-import { useAdmin } from '../../hooks/useAdmin';
 import { useDashboard } from '../../hooks/useDashboard';
 import type { RecentOrder } from '../../services/api';
 
@@ -297,12 +295,9 @@ const StatCard = ({ label, value, change, icon }: StatCardProps) => {
 /* ─── Main Dashboard Component ─────────────────────── */
 
 const Dashboard = () => {
-  const { isAuthenticated, loading: authLoading } = useAdmin();
-  const { data, loading, error, refetch } = useDashboard();
+    const { data, loading, error, refetch } = useDashboard();
   const [chartPeriod, setChartPeriod] = useState<'weekly' | 'monthly' | 'yearly'>('weekly');
 
-  if (authLoading) return <LoadingSpinner className="py-20" />;
-  if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
 
   return (
     <AdminLayout>

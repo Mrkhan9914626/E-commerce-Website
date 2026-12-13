@@ -18,7 +18,7 @@
 - **Same-origin API routing:** the SPA uses relative `/api` paths (`frontend/src/services/api.ts:1`) with `credentials: 'include'` — production MUST serve `/api/*` from the same origin as the SPA (via Render static-site rewrite rule) so auth cookies work.
 - **Backend config** (`backend/app/config.py`) reads env vars `DATABASE_URL`, `CLOUDINARY_*`, `JWT_SECRET`, `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`, `JWT_REFRESH_TOKEN_EXPIRE_DAYS`, `BASE_URL`, `CART_ENCRYPTION_KEY` from a `.env` file or environment.
 - **Migrations:** 4 alembic versions exist; `alembic.ini` hardcodes the local DB URL — `backend/alembic/env.py` must read `DATABASE_URL` from the environment (Task 4 changes this).
-- **Admin seed:** `backend/app/seed.py` creates `admin` / `alnoor-admin-2026` (forces password change on first login) — run once against the production DB.
+- **Admin seed:** `backend/app/seed.py` creates `admin` with the password from `ADMIN_INITIAL_PASSWORD` (the API blocks every admin route until it is changed) — run once against the production DB.
 - **Node ≥ 20 and Python ≥ 3.12** required in build environments.
 
 ---
@@ -421,7 +421,7 @@ Expected output:
 ```
 [OK] Admin user seeded successfully.
   Username: admin
-  Password: alnoor-admin-2026
+  Password: (the ADMIN_INITIAL_PASSWORD you supplied)
   NOTE: Change password on first login.
 [OK] Seeded 6 sample reviews.
 ```
@@ -443,7 +443,7 @@ Expected: 1 admin row; 6 reviews.
 
 - [ ] **Step 3: Change the admin password**
 
-  Log in at `https://al-noor-frontend.onrender.com/admin` with `admin` / `alnoor-admin-2026` → you'll be forced to change the password. **Use a strong unique password.** (The default is committed in the repo — treat it as public.)
+  Log in at `https://al-noor-frontend.onrender.com/admin` with `admin` and the `ADMIN_INITIAL_PASSWORD` you set → you'll be forced to change it before anything else works. **Use a strong unique password.**
 
 - [ ] **Step 4: Commit (nothing to commit — DB only).**
 

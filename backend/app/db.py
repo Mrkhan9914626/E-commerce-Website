@@ -1,9 +1,21 @@
 from typing import Annotated
+
 from fastapi import Depends
-from sqlmodel import SQLModel, create_engine, Session
+from sqlmodel import Session, create_engine
+
 from app.config import settings
 
-engine = create_engine(settings.database_url, echo=False)
+# pool_pre_ping validates a connection before handing it out: managed Postgres
+# providers drop idle connections, and without this the first request after a
+# quiet period fails with an opaque 500.
+engine = create_engine(
+    settings.database_url,
+    echo=False,
+    pool_pre_ping=True,
+    pool_recycle=300,
+    pool_size=5,
+    max_overflow=10,
+)
 
 
 def get_session():
@@ -12,7 +24,3 @@ def get_session():
 
 
 SessionDep = Annotated[Session, Depends(get_session)]
-
-
-def create_db_and_tables():
-    SQLModel.metadata.create_all(engine)

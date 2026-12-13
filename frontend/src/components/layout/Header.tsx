@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useCart } from '../../hooks/useCart';
+import { cloudinaryUrl } from '../../config';
 
 const Header = () => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -22,7 +23,7 @@ const Header = () => {
         {/* Logo */}
         <Link to="/" className="flex items-center group">
           <img
-            src="https://res.cloudinary.com/nvyfjfhb/image/upload/f_auto,q_auto/al-noor-perfumes/logo.png"
+            src={cloudinaryUrl("logo.png")}
             alt="Al-Noor Perfumes"
             className="h-14 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
           />

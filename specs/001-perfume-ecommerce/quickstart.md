@@ -89,7 +89,7 @@ BASE_URL=http://localhost:5173
 
 | Role | Username | Password |
 |------|----------|----------|
-| Admin | `admin` | `alnoor-admin-2026` (change on first login) |
+| Admin | `admin` | set via `ADMIN_INITIAL_PASSWORD` before seeding (must be changed on first login) |
 
 ## Key URLs
 

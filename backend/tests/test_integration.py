@@ -17,15 +17,15 @@ def test_full_flow_admin_creates_product_customer_purchases(client, session: Ses
     # ── 1. Admin login ──
     admin = Admin(
         username="admin",
-        password_hash=password_hash.hash("alnoor-admin-2026"),
-        must_change_password=True,
+        password_hash=password_hash.hash("test-admin-password"),
+        must_change_password=False,
     )
     session.add(admin)
     session.commit()
 
     login_resp = client.post(
         "/api/admin/login",
-        json={"username": "admin", "password": "alnoor-admin-2026"},
+        json={"username": "admin", "password": "test-admin-password"},
     )
     cookies = login_resp.cookies
 
@@ -35,8 +35,8 @@ def test_full_flow_admin_creates_product_customer_purchases(client, session: Ses
         data={
             "name": "Integration Oud",
             "description": "Test product for integration test",
-            "stock_quantity": 20,
-            "variants": '[{"size_ml": 30, "price_pkr": 1500}, {"size_ml": 50, "price_pkr": 2500}]',
+            "variants": '[{"size_ml": 30, "price_pkr": 1500, "stock_quantity": 20}, '
+                        '{"size_ml": 50, "price_pkr": 2500, "stock_quantity": 10}]',
         },
         cookies=cookies,
     )
@@ -84,10 +84,19 @@ def test_full_flow_admin_creates_product_customer_purchases(client, session: Ses
     assert re.match(r"^ANP-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$", order_data["order_id"])
 
     # ── 7. Customer looks up order ──
-    lookup_resp = client.get(f"/api/orders/lookup/{order_data['order_id']}")
+    lookup_resp = client.get(f"/api/orders/lookup/{order_data['order_id']}", params={"token": order_data["tracking_token"]})
     assert lookup_resp.status_code == status.HTTP_200_OK
     assert lookup_resp.json()["customer_name"] == "Integration Customer"
 
-    # ── 8. Verify stock decremented via API ──
+    # ── 8. Verify stock decremented, per variant ──
+    admin_after = client.get(f"/api/admin/products/{product_id}", cookies=cookies)
+    assert admin_after.status_code == status.HTTP_200_OK
+    ordered_variant = next(
+        v for v in admin_after.json()["variants"] if v["id"] == variant_id
+    )
+    assert ordered_variant["stock_quantity"] == 17  # 20 - 3
+
+    # The public view reports availability, never an exact count.
     detail_after = client.get(f"/api/products/{product_id}")
-    assert detail_after.json()["stock_quantity"] == 17  # 20 - 3
+    assert detail_after.json()["in_stock"] is True
+    assert "stock_quantity" not in detail_after.json()

@@ -20,7 +20,29 @@ class ApiError extends Error {
   }
 }
 
-async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
+// Only one refresh is ever in flight; concurrent 401s share the same attempt.
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function refreshSession(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = fetch(`${API_BASE}/admin/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+      .then((r) => r.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
+}
+
+async function request<T>(
+  endpoint: string,
+  options: RequestOptions = {},
+  allowRetry = true
+): Promise<T> {
   const { method = 'GET', body, headers = {} } = options;
 
   const isFormData = body instanceof FormData;
@@ -39,6 +61,20 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   }
 
   const response = await fetch(`${API_BASE}${endpoint}`, config);
+
+  // An expired 15-minute access token shouldn't log an admin out mid-task:
+  // refresh once, then replay the original request.
+  if (
+    response.status === 401 &&
+    allowRetry &&
+    endpoint.startsWith('/admin/') &&
+    endpoint !== '/admin/login' &&
+    endpoint !== '/admin/refresh'
+  ) {
+    if (await refreshSession()) {
+      return request<T>(endpoint, options, false);
+    }
+  }
 
   if (!response.ok) {
     let errorData;
@@ -76,7 +112,9 @@ export interface ProductSummary {
   id: string;
   name: string;
   image_url: string | null;
-  stock_quantity: number;
+  /** True when at least one size is available. The storefront API never
+   *  exposes exact counts — competitors could poll them to track sales. */
+  in_stock: boolean;
   is_top_seller: boolean;
   min_price_pkr: number | null;
   default_variant_id: string | null;
@@ -87,6 +125,8 @@ export interface SizeVariant {
   id: string;
   size_ml: number;
   price_pkr: number;
+  in_stock: boolean;
+  low_stock: boolean;
 }
 
 export interface ProductDetail extends ProductSummary {
@@ -127,7 +167,16 @@ export interface CartResponse {
   total_pkr: number;
 }
 
+// Sent to the server. Deliberately carries no price, name or size: the
+// server prices every line from the database at order time.
 export interface DirectItem {
+  size_variant_id: string;
+  quantity: number;
+}
+
+// Client-side only. Carries the display data the checkout summary renders
+// while the customer fills in the form; never trusted by the server.
+export interface BuyNowDraftItem {
   product_id: string;
   size_variant_id: string;
   product_name: string;
@@ -142,10 +191,12 @@ export interface PlaceOrderRequest {
   customer_phone: string;
   delivery_address: string;
   direct_items?: DirectItem[];
+  expected_total_pkr?: number;
 }
 
 export interface OrderConfirmation {
   order_id: string;
+  tracking_token: string;
   status: string;
   total_pkr: number;
   customer_name: string;
@@ -221,7 +272,8 @@ export interface ReviewCreateRequest {
 // ─── API Functions ──────────────────────────────────────
 
 // Products
-export const getProducts = () => request<ProductSummary[]>('/products');
+export const getProducts = (offset = 0, limit = 100) =>
+  request<ProductSummary[]>(`/products?limit=${limit}&offset=${offset}`);
 
 export const getProduct = (id: string) => request<ProductDetail>(`/products/${id}`);
 
@@ -241,11 +293,11 @@ export const clearCart = () =>
   request<{ message: string }>('/cart', { method: 'DELETE' });
 
 // Orders
-export const placeOrder = (data: PlaceOrderRequest) =>
-  request<OrderConfirmation>('/orders', { method: 'POST', body: data });
+export const placeOrder = (data: PlaceOrderRequest, idempotencyKey?: string) =>
+  request<OrderConfirmation>('/orders', { method: 'POST', body: data, headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {} });
 
-export const lookupOrder = (orderId: string) =>
-  request<OrderDetail>(`/orders/lookup/${orderId}`);
+export const lookupOrder = (orderId: string, token: string) =>
+  request<OrderDetail>(`/orders/lookup/${encodeURIComponent(orderId)}?token=${encodeURIComponent(token)}`);
 
 // Admin Auth
 export const adminLogin = (data: AdminLoginRequest) =>
@@ -265,18 +317,42 @@ export const changePassword = (data: {
   new_username?: string;
 }) => request<AdminProfile>('/admin/change-password', { method: 'POST', body: data });
 
-// Admin Products
+// Admin Products — these carry exact stock, unlike the storefront schema.
+export interface AdminSizeVariant {
+  id: string;
+  size_ml: number;
+  price_pkr: number;
+  stock_quantity: number;
+}
+
+export interface AdminProductDetail {
+  id: string;
+  name: string;
+  image_url: string | null;
+  description: string | null;
+  is_top_seller: boolean;
+  is_archived: boolean;
+  total_stock: number;
+  variants: AdminSizeVariant[];
+}
+
+export const adminGetProducts = (offset = 0, limit = 200) =>
+  request<AdminProductDetail[]>(`/admin/products?limit=${limit}&offset=${offset}`);
+
+export const adminGetProduct = (id: string) =>
+  request<AdminProductDetail>(`/admin/products/${id}`);
+
 export const adminCreateProduct = (formData: FormData) =>
-  request<ProductDetail>('/admin/products', { method: 'POST', headers: {}, body: formData });
+  request<AdminProductDetail>('/admin/products', { method: 'POST', headers: {}, body: formData });
 
 export const adminUpdateProduct = (id: string, data: Record<string, unknown>) =>
-  request<ProductDetail>(`/admin/products/${id}`, { method: 'PUT', body: data });
+  request<AdminProductDetail>(`/admin/products/${id}`, { method: 'PUT', body: data });
 
 export const adminDeleteProduct = (id: string) =>
   request<void>(`/admin/products/${id}`, { method: 'DELETE' });
 
-export const adminGetOrders = () =>
-  request<OrderSummary[]>('/admin/orders');
+export const adminGetOrders = (offset = 0, limit = 100) =>
+  request<OrderSummary[]>(`/admin/orders?limit=${limit}&offset=${offset}`);
 
 export const adminGetOrder = (id: string) =>
   request<OrderDetail>(`/admin/orders/${id}`);
@@ -318,6 +394,23 @@ export const adminGetContactMessage = (id: string) =>
 
 export const adminDeleteContactMessage = (id: string) =>
   request<void>(`/admin/contact-messages/${id}`, { method: 'DELETE' });
+
+// Admin Reviews
+export interface AdminReview extends ReviewResponse {
+  is_approved: boolean;
+  customer_email: string | null;
+}
+
+export const adminGetReviews = () => request<AdminReview[]>('/admin/reviews');
+
+export const adminSetReviewApproval = (id: string, isApproved: boolean) =>
+  request<AdminReview>(`/admin/reviews/${id}`, {
+    method: 'PATCH',
+    body: { is_approved: isApproved },
+  });
+
+export const adminDeleteReview = (id: string) =>
+  request<void>(`/admin/reviews/${id}`, { method: 'DELETE' });
 
 // ─── Dashboard ─────────────────────────────────────────
 
