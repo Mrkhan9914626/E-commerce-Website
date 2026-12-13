@@ -155,8 +155,8 @@ const ProductDetail = () => {
             onClick={handleAddToCart}
             disabled={!selectedVariant || outOfStock || addingToCart}
             loading={addingToCart}
-            size="lg"
-            className="w-full md:w-auto !text-xs"
+            size="sm"
+            className="w-full md:w-auto px-8 py-4"
           >
             {addSuccess
               ? '✓ Added to Cart'
