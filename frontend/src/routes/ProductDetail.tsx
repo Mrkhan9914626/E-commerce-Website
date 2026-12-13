@@ -156,7 +156,7 @@ const ProductDetail = () => {
             disabled={!selectedVariant || outOfStock || addingToCart}
             loading={addingToCart}
             size="lg"
-            className="w-full md:w-auto"
+            className="w-full md:w-auto !text-xs"
           >
             {addSuccess
               ? '✓ Added to Cart'
