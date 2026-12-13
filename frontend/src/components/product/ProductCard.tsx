@@ -141,7 +141,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
               <button
                 onClick={handleQuickAdd}
                 disabled={adding}
-                className="btn-primary min-w-0 flex-1 whitespace-nowrap px-2 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
+                className="btn-primary min-w-0 flex-1 whitespace-nowrap px-2 py-2 text-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
                 style={{ borderRadius: '2px' }}
               >
                 {adding ? (
@@ -192,7 +192,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
           <button
             onClick={handleQuickAdd}
             disabled={adding}
-            className="btn-primary w-full whitespace-nowrap px-3 py-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
+            className="btn-primary w-full whitespace-nowrap px-3 py-2.5 text-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ink-raised"
             style={{ borderRadius: '2px' }}
           >
             {adding ? (
